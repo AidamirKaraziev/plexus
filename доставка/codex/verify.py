@@ -37,9 +37,9 @@ def verify(project, sid):
     sessions = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "sessions"
     report = summarize(sid, sessions)
     print(f"ID {sid}")
-    expected = {"root": "gpt-6.3-astra"}
+    expected = {"root": tomllib.loads((project / ".codex/config.toml").read_text(encoding="utf-8"))["model"]}
     for role in ("astra", "sol", "terra"):
-        expected[role] = tomllib.loads((HERE / "agents" / (role + ".toml")).read_text(encoding="utf-8"))["model"]
+        expected[role] = tomllib.loads((project / ".codex/agents" / (role + ".toml")).read_text(encoding="utf-8"))["model"]
     for row in report["sessions"]:
         role = row["role"]
         models = [group["model"] for group in row["models"]]
@@ -54,7 +54,7 @@ def verify(project, sid):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
-    parser.add_argument("--cli", default="codex")
+    parser.add_argument("--cli", default=os.environ.get("CODEX_APP_RUNTIME_CLI_PATH") or "codex")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--live", action="store_true", help="Uses your Codex allowance")
     source.add_argument("--session")
