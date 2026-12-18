@@ -27,5 +27,7 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code @openai/codex
       - name: Собрать пакеты и проверить упаковку
         run: node доставка/собрать.mjs версия --проверить
+      - name: Проверить импорт ролей Codex
+        run: python3 -m unittest discover -s доставка/codex
       - name: Проверить доставку
         run: bash проверить-доставку.sh

@@ -1,7 +1,7 @@
 ---
 name: status
 description: Show the state of the project on one dense screen — what is in progress, what comes next in the plan, hours and tokens spent per area. Reads only .claude/plan and .claude/ledger.jsonl; never the project code. Use when the user invokes /plexus:status, or says «где мы», «что осталось», «сколько потратили», «покажи прогресс», "where are we", "show progress".
-version: 1.4.0
+version: 1.5.0
 ---
 
 # Project status
@@ -10,9 +10,15 @@ version: 1.4.0
 
 Budget for one call: **no more than 4k tokens**. That holds because the numbers
 are computed by scripts and the model only lays them out on screen. No file
-outside the list below is opened.
+outside the list below is opened, except for the Codex usage command below.
 
 Speak Russian to the user throughout.
+
+В Codex для расхода текущей сессии, если задан CODEX_THREAD_ID, выполни
+`python3 "<корень Плексуса>/lib/codex_usage.py" "$CODEX_THREAD_ID" --brief`.
+Покажи общий расход с дочерними сессиями и разбивку по ролям. Кеш входит
+во вход. Если issues не пуст, пометь замер как неполный. Не складывай его
+с показаниями spend.py и не приписывай расход всей сессии отдельной задаче.
 
 ## Read exactly this
 

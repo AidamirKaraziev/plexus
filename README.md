@@ -14,28 +14,11 @@
 
 ## Codex
 
-Тот же плагин работает и в Codex CLI (проверено на 0.160.1).
+Установите плагин командами из таблицы. В доверенном проекте выполните в Codex `$plexus:start agents` и откройте новую сессию. Обычный вход — `$plexus:start`. Если нужен хук SessionStart, проверьте его и разрешите запуск через `/hooks`.
 
-Поставить, из терминала:
+[Установка, обновление и замеры](доставка/codex/README.md) · [Инструкции ChatGPT](доставка/chatgpt/Плексус.md)
 
-```
-codex plugin marketplace add AidamirKaraziev/plexus
-codex plugin add plexus@plexus
-```
-
-Вход — `$plexus:start` (в Codex скиллы вызываются через `$`, не `/`). Хук `SessionStart` без доверия не запускается: в сессии Codex откройте `/hooks` и доверьте его.
-
-Включить в проекте: скопируйте `templates/codex-config.toml` в `.codex/config.toml` репозитория. Файл включает флаг `default_mode_request_user_input` (вопросы с вариантами). Он читается только из **доверенного** проекта: без доверия Codex молча игнорирует проектный конфиг. Не хотите конфиг в репозитории — та же строка `default_mode_request_user_input = true` в `[features]` файла `~/.codex/config.toml`.
-
-Работники создают дорожки командой `git worktree add`; из песочницы Codex она может потребовать разрешения — разрешите, когда Codex спросит.
-
-Обновить (по документации Codex; сами не проверяли):
-
-```
-codex plugin marketplace upgrade plexus
-```
-
-Чего пока нет: расход по журналам Codex (итог круга показывает «—») и автоподсказки об обновлении, поэтому обновляйте командой выше.
+Для обновления выполните `codex plugin marketplace upgrade plexus`, проверьте установленную версию через `codex plugin list`, затем повторите `$plexus:start agents`. Рабочие дорожки используют git worktree add, для записи может потребоваться разрешение.
 
 ## DeepSeek Harness (DSH)
 
