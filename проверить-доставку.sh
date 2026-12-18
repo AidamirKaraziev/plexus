@@ -89,7 +89,9 @@ if command -v codex >/dev/null; then
       m=$(missing "$CACHE"); n=$(count_skills "$CACHE")
       if [ -n "$m" ]; then fail codex "в установленной копии нет: $m"
       elif [ "$n" -ne 14 ]; then fail codex "скиллов в установленной копии $n, нужно 14"
-      else okh codex "14 скиллов, работники $AGLIST — файлами agents/*.md (отдельных агентов Codex плагин не заводит, §7 передаёт их текст субагенту)"; fi
+      elif ! python3 "$CACHE/доставка/codex/install.py" "$TMP" >/dev/null || ! python3 "$CACHE/доставка/codex/install.py" "$TMP" --check >/dev/null; then
+        fail codex "проверка именованных агентов не прошла"
+      else okh codex "14 скиллов, роли astra, sol, terra в пробном проекте"; fi
     fi
   fi
   unset CODEX_HOME
