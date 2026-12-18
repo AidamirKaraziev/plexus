@@ -3,245 +3,468 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plexus — панель проекта</title>
+<title>Plexus — план</title>
 <style>
-:root{
-  color-scheme:light;--text:#20231e;--muted:#62695f;--line:#dedfd6;
-  --canvas:#f7f7f2;--paper:#fff;--accent:#40563d;--soft:#e7eee2;
-  font:15px/1.5 system-ui,sans-serif
-}
+:root{color-scheme:dark;--bg:#1c1c1c;--fg:#ededed;--dim:#aaa;--line:#393939;--hover:#292929;--ok:#82ca94;--busy:#efba63;--bad:#ff927e;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#fff;--fg:#1f1f1f;--dim:#616161;--line:#dedede;--hover:#f4f4f4;--ok:#22864b;--busy:#946000;--bad:#ba3926}}
 *{box-sizing:border-box}
-body{margin:0;color:var(--text);background:var(--canvas)}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,summary:focus-visible{outline:2px solid #657f59;outline-offset:3px}
-[hidden]{display:none!important}
-header{background:var(--paper);border-bottom:1px solid var(--line)}
-.bar,main{max-width:1160px;margin:auto;padding-inline:clamp(18px,4vw,48px)}
-.bar{min-height:74px;display:flex;align-items:center;gap:40px}
-.brand{font-family:Georgia,serif;font-size:26px;display:flex;align-items:center;gap:11px;letter-spacing:-.7px}
-.mark{width:26px;height:26px;display:grid;grid-template-columns:repeat(2,1fr);gap:2px;transform:rotate(-12deg)}
-.mark i{background:var(--accent);border-radius:80% 30%}
-.mark i:nth-child(2),.mark i:nth-child(3){transform:rotate(90deg);opacity:.65}
-nav{display:flex;gap:18px;align-self:stretch}
-nav button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 3px;color:var(--muted)}
-nav button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);font-weight:650}
-main{padding-block:clamp(26px,5vw,62px)}
-.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:26px}
-.kicker,.sub,small{color:var(--muted)}
-.kicker{margin:0 0 7px;text-transform:uppercase;letter-spacing:.13em;font-size:11px;font-weight:650}
-h1,h2,p{margin-top:0}
-h1,h2{font-family:Georgia,serif;font-weight:400}
-h1{font-size:clamp(38px,7vw,72px);line-height:1.04;letter-spacing:-.045em;margin-bottom:0;overflow-wrap:anywhere}
-h2{font-size:30px;line-height:1.12;letter-spacing:-.035em;margin-bottom:16px}
-.meta{display:flex;gap:7px;flex-wrap:wrap}
-.chip{display:inline-block;background:var(--soft);color:var(--accent);border-radius:30px;padding:4px 11px;font-size:12px}
-.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(15px,3vw,26px)}
-.score{display:block;font:44px/1 Georgia,serif;margin:0 0 10px;font-variant-numeric:tabular-nums}
-progress{width:100%;height:8px;border:0;border-radius:20px;overflow:hidden;background:var(--soft);color:var(--accent)}
-progress::-webkit-progress-bar{background:var(--soft)}
-progress::-webkit-progress-value{background:var(--accent)}
-progress::-moz-progress-bar{background:var(--accent)}
-.road{margin-top:34px}
-.heading{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.heading h2{margin-bottom:0}
-.filters{display:flex;gap:6px;flex-wrap:wrap}
-.filters button{border:1px solid var(--line);border-radius:30px;background:var(--paper);padding:4px 12px}
-.filters button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
-details{background:var(--paper);border:1px solid var(--line);border-radius:12px;margin:8px 0}
-summary{cursor:pointer;list-style:none;padding:17px;display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:12px}
+body{margin:auto;max-width:860px;background:var(--bg);color:var(--fg);padding:0 clamp(12px,3vw,26px) 40px;overflow-wrap:anywhere}
+button,summary{font:inherit;color:inherit;cursor:pointer;background:none;border:0;text-align:left;padding:0;border-radius:6px;list-style:none}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"＋";color:var(--accent);text-align:center}
-details[open] summary::after{content:"−"}
-summary strong{display:block;overflow-wrap:anywhere}
-summary small{display:block;font-size:12px}
-.pipeline{display:flex;gap:10px;overflow:auto;list-style:none;margin:0;padding:0 17px 17px}
-.stage{display:flex;align-items:baseline;gap:8px;flex:0 0 164px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
-.stage.done{background:var(--soft);border-color:#d6e0d1;color:#2e482a}
-.stage-icon{flex:none}
-.stage span:last-of-type{min-width:0}
-.stage small{display:block}
-.warning{background:#fff5e0;border-color:#ecd8ae;margin-bottom:14px}
-.warning p:last-child{margin-bottom:0}
-.metrics{margin:0}
-#budget:not(:empty){margin-top:12px}
-.metrics div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:9px 0}
-.metrics dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
-#agents h2:not(:first-child){margin-top:24px}
-@media(max-width:640px){
- .bar{flex-direction:column;align-items:flex-start;gap:4px;padding-top:10px}
- nav{gap:16px}nav button{padding-bottom:10px}
- .grid{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column}
+button:hover,summary:hover{background:var(--hover)}
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+[hidden]{display:none!important}
+header{position:sticky;top:0;background:var(--bg);z-index:3}
+.bar,nav,.line,.row,.filters,.stats{display:flex;align-items:center;gap:10px}
+.bar{height:48px}.bar strong{font-size:16px}.bar h1{font-size:13px;font-weight:400;color:var(--dim);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stamp,.end{margin-left:auto;white-space:nowrap}
+small,.muted,#stamp,.sub{font-size:12px;color:var(--dim)}
+nav{gap:20px;border-bottom:1px solid var(--line)}
+nav button{padding:7px 1px 9px;border-radius:0;color:var(--dim);border-bottom:2px solid transparent}
+nav [aria-pressed=true]{color:var(--fg);font-weight:600;border-color:currentColor}
+nav button:last-child{margin-left:auto}
+h2{font-size:17px;margin:17px 0 10px}p{margin:5px 0}
+.filters{flex-wrap:wrap;gap:4px;padding:12px 0 6px}
+.filters button{font-size:12px;padding:4px 7px;color:var(--dim)}
+.filters [aria-pressed=true]{background:var(--hover);color:var(--fg)}
+.filters button:last-child{margin-left:auto}
+details{border-bottom:1px solid var(--line)}
+summary{padding:12px 2px}
+summary strong{font-size:15px;flex:1}
+details[open] .compact{display:none}
+details[open] summary strong{font-size:18px}
+button:disabled{cursor:default}
+button:disabled:hover{background:none}
+.stats button{border-radius:0}
+.stats button:focus-visible{border-radius:5px}
+summary .row:after{content:"⌄";color:var(--dim)}
+details[open] summary .row:after{transform:rotate(180deg)}
+.desc{display:block;color:var(--dim);margin:4px 0}
+details:not([open]) .desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+progress{display:block;width:100%;height:5px;border:none;border-radius:8px;overflow:hidden;margin:2px 0 14px;accent-color:var(--fg)}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--fg)}
+.stats{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:0;margin-bottom:12px}
+.stats>*{min-width:0;padding:2px 8px;border-left:1px solid var(--line)}
+.stats>:first-child{border:0;padding-left:0}
+.stats b{display:block;font-size:clamp(15px,3.8vw,20px);letter-spacing:-.4px}
+ol{list-style:none;margin:0;padding:0}
+li{position:relative;padding:0 0 13px 30px}
+li:not(:last-child):before{content:"";position:absolute;left:9px;top:20px;bottom:-4px;border-left:1px solid #676767}
+.dot{position:absolute;top:4px;left:1px;width:17px;height:17px;display:grid;place-items:center;border:1.5px solid var(--dim);border-radius:50%;font:bold 12px/1 system-ui;background:var(--bg)}
+.done{color:var(--bg);background:var(--ok);border-color:var(--ok)}
+.live{color:var(--busy);border-color:currentColor}
+.live:before{content:"";background:currentColor;width:7px;height:7px;border-radius:50%}
+.block{color:var(--bad);border-color:currentColor;border-radius:5px}
+@media(prefers-reduced-motion:no-preference){
+ .live{animation:pulse 2.2s ease-out infinite}
+ .arrived{animation:check .35s ease-out}
+ @keyframes pulse{0%{box-shadow:0 0 0 0 #eeb55660}80%,100%{box-shadow:0 0 0 6px transparent}}
+ @keyframes check{50%{transform:scale(1.22)}}
 }
+.row,.line{justify-content:space-between}
+.task,.agent,.alert{width:100%;padding:3px 4px}
+.task strong{flex:1}.task small,.agent b:last-child{white-space:nowrap}
+.agent{display:block;margin:4px 0;padding:5px 6px}
+.agent small{display:block}.agent .row{align-items:baseline}
+.tree{margin:6px 0 0 8px;border-left:1px solid #666;padding-left:12px}
+.tree .agent{position:relative}
+.tree .agent:before{content:"";position:absolute;left:-13px;top:15px;width:11px;border-top:1px solid #666}
+.alert,#warnings:not(:empty){border:1px solid var(--line);border-radius:9px;padding:10px;margin:10px 0}
+.alert:before{content:"⚠";color:var(--bad);margin-right:8px}
+.spend{color:var(--dim);font-size:12px;display:block;padding:2px 4px;cursor:help}
+dl{margin:0 0 12px}dt,dd{margin:0}dd{text-align:right}dl .row{padding:9px 0;border-bottom:1px solid var(--line)}
+dialog{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(420px,94vw);overflow-wrap:anywhere}
+dialog::backdrop{background:#0007}dialog button{padding:5px 10px;background:var(--hover)}
+dialog h2{margin:0}
+#tips{position:fixed;z-index:5;pointer-events:none;background:var(--hover);border:1px solid var(--line);color:var(--fg);padding:10px 12px;border-radius:8px;font-size:12px;white-space:pre-line;box-shadow:0 6px 24px #0003;max-width:92vw}
+@media(max-width:440px){nav{gap:12px;font-size:13px}.filters button{padding:4px}.bar h1{max-width:25vw}.stats>*{padding-inline:6px}.row{gap:6px}li{padding-left:23px}.tree{margin-left:3px}.task strong{font-size:13px}}
+
+:root{--surface:#262626;--edge:#424242;--focus:#2c3033}
+@media(prefers-color-scheme:light){:root{--surface:#f7f7f7;--edge:#d6d6d6;--focus:#eef3f6}}
+.tile,.context,.load{display:block;background:var(--surface);border:1px solid var(--edge);border-radius:11px;padding:11px 12px}
+.tile[data-status=live]{background:var(--focus);border-color:color-mix(in srgb,var(--fg) 43%,var(--edge));box-shadow:inset 3px 0 var(--busy)}
+.tile[data-status=block]{border-color:var(--bad)}
+.tile[data-status=live] .task small:first-of-type,.risk{color:var(--busy)}
+.tile[data-status=block] small,.danger{color:var(--bad)}
+.good{color:var(--ok)}
+.tile[data-status=wait]{background:transparent}
+.tile .tree{margin:8px 0 0 10px}
+li{padding-bottom:12px;padding-left:34px}
+.dot{top:15px}
+li:not(:last-child):before{top:31px;bottom:-16px}
+#health{padding:10px 0 5px;font-weight:600}
+#health small{font-weight:400}
+.context{margin:8px 0;width:100%;font-size:13px}
+.context .row,.load .row,#health{flex-wrap:wrap;gap:4px 10px}
+.context progress,.load progress{margin:7px 0 0;height:4px}
+.context.risk progress::-webkit-progress-value{background:var(--busy)}
+.context.danger progress::-webkit-progress-value{background:var(--bad)}
+.load{margin:10px 0}
+.load progress{margin-bottom:10px}
+.load progress:last-child{margin-bottom:0}
+.checks{margin-top:7px;padding-top:7px;border-top:1px solid var(--edge);display:flex;flex-wrap:wrap;gap:4px 12px}
+.checks button{font-size:12px;padding:3px}
+.task{align-items:baseline}
+.agent .sub{display:block;margin-top:3px}
+.task:disabled{opacity:1}
+@media(max-width:440px){li{padding-left:26px}.tile{padding:8px}.task small{font-size:11px}.agent .row{flex-wrap:wrap}.tile .tree{padding-left:8px;margin-left:6px}}
 </style>
 </head>
 <body>
-<header><div class="bar">
-  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Plexus</div>
-  <nav aria-label="Разделы панели">
-    <button type="button" aria-controls="overview" aria-pressed="true">Обзор</button>
-    <button type="button" aria-controls="agents" aria-pressed="false">Агенты</button>
-    <button type="button" aria-controls="settings" aria-pressed="false">Настройки</button>
-  </nav>
-</div></header>
+<header>
+<div class="bar">
+<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 15 11 5m3 0 5 12M6 17l11 2"/><circle cx="4" cy="17" r="2.6"/><circle cx="12" cy="4" r="2.6"/><circle cx="20" cy="19" r="2.6"/></svg>
+<strong>Plexus</strong><h1 id="project"></h1><span id="stamp"></span></div>
+<nav aria-label="Разделы панели">
+<button aria-controls="overview" aria-pressed="true">План</button>
+<button aria-controls="agents" aria-pressed="false">Агенты</button>
+<button aria-controls="cost" aria-pressed="false">Расход</button>
+<button aria-controls="settings" aria-pressed="false" aria-label="Настройки" title="Настройки">⚙</button>
+</nav></header>
 <main>
-  <div class="hero"><div><p class="kicker">Панель проекта</p><h1 id="project">Plexus</h1></div><div class="meta" id="meta"></div></div>
-  <div class="card warning" id="warnings" role="status" hidden></div>
-  <section id="overview" aria-label="Обзор">
-    <div class="grid">
-      <article class="card"><h2>Прогресс проекта</h2><strong id="percent" class="score">—</strong><progress id="progress" max="100" value="0" aria-label="Доля завершённых этапов" hidden></progress><div id="progress-text" class="sub">Ожидание данных</div></article>
-      <article class="card"><h2>Расход токенов</h2><strong id="tokens" class="score">—</strong><div id="usage-text" class="sub">Ожидание данных</div><div id="budget"></div></article>
-    </div>
-    <section class="road" aria-labelledby="road-title"><div class="heading"><h2 id="road-title">Дорожная карта</h2><div class="filters" role="group" aria-label="Фильтр эпиков">
-      <button type="button" data-filter="all" aria-pressed="true">Все</button>
-      <button type="button" data-filter="active" aria-pressed="false">Открытые</button>
-      <button type="button" data-filter="done" aria-pressed="false">Завершённые</button>
-    </div></div><div id="roadmap"><p class="sub">Ожидание данных</p></div></section>
-  </section>
-  <section id="agents" class="card" aria-label="Агенты" hidden><h2>Агенты</h2><div id="agent-list"><p class="sub">Ожидание данных</p></div><h2>Расход по ролям</h2><div id="role-usage"><p class="sub">Ожидание данных</p></div></section>
-  <section id="settings" class="card" aria-label="Настройки" hidden><h2>Настройки проекта</h2><div id="config"><p class="sub">Ожидание данных</p></div><h2>Расход по типам токенов</h2><div id="token-details"><p class="sub">Ожидание данных</p></div></section>
+<div class="row" id="health" role="status"></div><div id="warnings" role="status"></div>
+<section id="overview">
+<div class="filters" aria-label="Фильтр эпиков">
+<button data-filter="all" aria-pressed="true">Все</button>
+<button data-filter="active" aria-pressed="false">Открытые</button>
+<button data-filter="done" aria-pressed="false">Завершённые</button>
+<button data-filter="live" aria-pressed="false">Только активные</button>
+</div>
+<div id="roadmap"></div>
+<h2>Прогресс проекта</h2><p id="progress-text" class="sub">Ожидание данных</p>
+</section>
+<section id="agents" hidden><h2>Сессии задач</h2><div id="sessions"></div><h2>Настроенные роли</h2><div id="agent-list"></div></section>
+<section id="cost" hidden><h2>Задачи этого чата</h2><div id="scope"></div><h2>Весь чат с субагентами</h2><div id="token-details"></div><h2>Расход по ролям</h2><div id="role-usage"></div></section>
+<section id="settings" hidden><h2>Настройки проекта</h2><div id="config"></div></section>
 </main>
+<dialog aria-labelledby="modal-title"><div class="row"><h2 id="modal-title"></h2><button id="close">Закрыть</button></div><div id="body"></div></dialog>
+<div id="tips" hidden></div>
 <script>
 (() => {
-  const byId = (id) => document.getElementById(id);
+  const byId = id => document.getElementById(id);
   const number = new Intl.NumberFormat('ru-RU');
-  const count = (value) => Number.isFinite(value) ? number.format(value) : '—';
-  const list = (value) => Array.isArray(value) ? value : [];
-  const node = (tag, text, className) => {
-    const element = document.createElement(tag);
-    if (text !== undefined) element.textContent = text;
-    if (className) element.className = className;
-    return element;
+  const count = value => Number.isFinite(value) ? number.format(value) : '—';
+  const list = value => Array.isArray(value) ? value : [];
+  const node = (tag, text, cls) => {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
   };
-  const metrics = (rows, message) => {
-    if (!rows.length) return node('p', message, 'sub');
-    const box = node('dl', undefined, 'metrics');
-    for (const [label, value] of rows) {
-      const row = node('div');
-      row.append(node('dt', label), node('dd', value ?? '—'));
-      box.append(row);
+  const metrics = (rows, message='Нет замеров') => {
+    const dl = node('dl');
+    if (!rows.length) return node('p',message,'sub');
+    for (const [label,value] of rows) {
+      const row = node('div',null,'row');
+      row.append(node('dt',label),node('dd',value ?? '—'));
+      dl.append(row);
+    }
+    return dl;
+  };
+  const cache = r => r?.input_tokens>0 && Number.isFinite(r.cached_input_tokens) && r.cached_input_tokens<=r.input_tokens
+    ? (100*r.cached_input_tokens/r.input_tokens).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%' : '—';
+  const elapsed = r => {
+    if (!Number.isFinite(r?.seconds)) return '—';
+    const n=Math.floor(r.seconds);
+    const pad=x=>String(x).padStart(2,'0');
+    return (n>=3600?Math.floor(n/3600)+':'+pad(Math.floor(n/60)%60):Math.floor(n/60))+':'+pad(n%60);
+  };
+  const total = r => (r?.partial && r.tokens!=null?'≥ ':'')+count(r?.tokens ?? r?.total_tokens);
+  const breakdown = r => [
+    ['Всего токенов',total(r)],['Вход',count(r?.input_tokens)],
+    ['Из кэша',count(r?.cached_input_tokens)],['Доля кэша на входе',cache(r)],
+    ['Выход',count(r?.output_tokens)],['В том числе рассуждение',count(r?.reasoning_output_tokens)]
+  ];
+  const hint = (el,r) => {
+    el.dataset.tip=breakdown(r).map(pair=>pair.join('   ')).join('\n');
+    return el;
+  };
+  const spend = r => r ? total(r)+' ток.   ·   кэш '+cache(r)+'   ·   '+elapsed(r) : 'Нет замеров';
+  const stats = r => {
+    const box=node('div',null,'stats');
+    for (const [label,value] of [['Токены',total(r)],['Кэш входа',cache(r)],['Время',elapsed(r)]]) {
+      const field=node('button');
+      field.append(node('small',label),node('b',value));
+      field.onclick=()=>show('Расход',r);
+      box.append(hint(field,r));
     }
     return box;
   };
-  const openEpics = new Set();
-  let activeFilter = 'all';
-  let state;
-  let connectionWarning;
-  const renderWarnings = () => {
-    const warnings = [...list(state?.warnings), connectionWarning].filter(Boolean);
-    byId('warnings').replaceChildren(...warnings.map((warning) => node('p', warning)));
-    byId('warnings').hidden = !warnings.length;
-  };
-  const renderRoadmap = (epics) => {
-    const roadmap = byId('roadmap');
-    const visible = epics.filter(({stages}) => {
-      const done = list(stages).length > 0 && stages.every((stage) => stage.done === true);
-      return activeFilter === 'all' || (activeFilter === 'done' ? done : !done);
-    });
-    if (!visible.length) {
-      roadmap.replaceChildren(node('p', epics.length ? 'По этому фильтру эпиков нет.' : 'Эпиков пока нет.', 'sub'));
-      return;
+  const dialog=document.querySelector('dialog');
+  let currentDialog;
+  dialog.onclose=()=>{ currentDialog=null };
+  const tip=byId('tips');
+  function show(title,r,description) {
+    tip.hidden=true;
+    byId('modal-title').textContent=title;
+    const body=byId('body');
+    body.replaceChildren(node('p',description));
+    if(r) {
+      if(r.id) body.append(metrics([['Модель',r.model],['Сессия','#'+r.id],['Вызвал',r.parent?'#'+r.parent:'Руководитель'],['Действие',r.action]]));
+      if(r.id) body.append(metrics([['Контекст · оценка',contextText(r)],['Сжатия за этап',count(r.compactions)]]));
+      if(r.by_model) body.append(distribution(r));
+      body.append(metrics([['Время',elapsed(r)],...breakdown(r)]),node('p','Кэш входит во входные токены. Доля рассчитана по объёму входа.','sub'));
     }
-    roadmap.replaceChildren(...visible.map((epic) => {
-      const details = node('details');
-      details.open = openEpics.has(epic.id);
-      details.addEventListener('toggle', () => {
-        if (details.open) openEpics.add(epic.id);
-        else openEpics.delete(epic.id);
-      });
-      const heading = node('summary');
-      const title = node('span');
-      if (epic.section) title.append(node('small', [epic.id,epic.section].filter(Boolean).join(' · ')));
-      title.append(node('strong', epic.title || epic.id || 'Эпик'));
-      const stages = list(epic.stages);
-      const completed = stages.filter((stage) => stage.done === true).length;
-      heading.append(title, node('span', stages.length ? `${completed} / ${stages.length}` : 'Нет этапов', 'chip'));
-      details.append(heading);
-      if (stages.length) {
-        const pipeline = node('ol', undefined, 'pipeline');
-        pipeline.setAttribute('aria-label', 'Этапы');
-        for (const stage of stages) {
-          const done = stage.done === true;
-          const item = node('li', undefined, done ? 'stage done' : 'stage');
-          const icon = node('span', done ? '✓' : '○', 'stage-icon');
-          icon.setAttribute('aria-hidden', 'true');
-          const title = node('span', stage.title || stage.id || 'Этап');
-          title.append(node('small', done ? 'Завершён' : 'Открыт'));
-          item.append(icon, title);
-          pipeline.append(item);
-        }
-        details.append(pipeline);
-      }
-      return details;
-    }));
-  };
-
-  window.renderPlexus = (data) => {
-    if (!data || typeof data !== 'object' || Array.isArray(data)) return;
-    state = data;
-    connectionWarning = undefined;
-    byId('project').textContent = data.project || 'Plexus';
-    const profile = ({balanced:'Баланс', economy:'Экономный', quality:'Качество', custom:'Свой профиль'})[data.profile] || data.profile;
-    byId('meta').replaceChildren(...[data.version, profile].filter(Boolean).map((value) => node('span', value, 'chip')));
-    renderWarnings();
-    const epics = list(data.epics);
-    const stages = epics.flatMap((epic) => list(epic.stages));
-    const completed = stages.filter((stage) => stage.done === true).length;
-    const percent = stages.length ? Math.floor(completed / stages.length * 100) : null;
-    byId('percent').textContent = percent === null ? '—' : `${percent}%`;
-    byId('progress').hidden = percent === null;
-    byId('progress').value = percent ?? 0;
-    byId('progress-text').textContent = stages.length ? `Завершено этапов — ${count(completed)} из ${count(stages.length)}` : 'В дорожной карте пока нет этапов';
-    const tokens = data.usage?.tokens;
-    byId('tokens').textContent = count(tokens?.total_tokens);
-    byId('usage-text').textContent = Number.isFinite(tokens?.total_tokens) ? 'Всего токенов' : 'Данные о расходе недоступны';
-    byId('budget').replaceChildren();
-    if (Number.isFinite(data.usage?.credits)) byId('budget').append(metrics([['Оценка в кредитах', data.usage.credits.toLocaleString('ru-RU',{maximumFractionDigits:4})]]));
-    if (data.budget) {
-      byId('budget').append(metrics([['Лимит', count(data.budget.limit)], ['Остаток', count(data.budget.remaining)]]));
+    if(!dialog.open) dialog.showModal();
+  }
+  byId('close').onclick=()=>dialog.close();
+  dialog.onclick=e=>{if(e.target===dialog && !e.target.matches(':hover')) dialog.close()};
+  function tooltip(e){
+    const target=e.target.closest('[data-tip]');
+    if(!target || dialog.open) {tip.hidden=true;return}
+    const rect=target.getBoundingClientRect();
+    tip.textContent=target.dataset.tip;
+    tip.hidden=false;
+    tip.style.left=Math.max(4,Math.min(rect.left,innerWidth-tip.offsetWidth-6))+'px';
+    tip.style.top=Math.max(4,rect.bottom+tip.offsetHeight+6<innerHeight?rect.bottom+5:rect.top-tip.offsetHeight-5)+'px';
+  }
+  document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse') tooltip(e)});
+  document.addEventListener('focusin',tooltip);
+  for(const event of ['scroll','focusout','pointerleave','keydown']) document.addEventListener(event,()=>tip.hidden=true);
+  const modelName = value => String(value||'Модель неизвестна').replace(/^gpt-([\d.]+)-(astra|sol|terra)$/i,(_,v,n)=>n[0].toUpperCase()+n.slice(1)+' '+v);
+  const ratio = r => r?.context_limit>0 && Number.isFinite(r.context_used) ? r.context_used/r.context_limit : null;
+  const percent = n => n==null?'—':(100*n).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%';
+  const contextText = r => count(r.context_used)+' / '+count(r.context_limit)+' · '+percent(ratio(r));
+  const severity = r => ratio(r)>=.9?'danger':ratio(r)>=.6?'risk':'';
+  function context(r){
+    const box=node('button',null,'context '+severity(r));
+    const line=node('span',null,'row');
+    line.append(node('b','Контекст · '+modelName(r.model)),node('span',contextText(r)));
+    box.append(line);
+    if(ratio(r)!=null){
+      const bar=node('progress');
+      bar.max=r.context_limit;bar.value=r.context_used;
+      bar.setAttribute('aria-label','Оценка заполнения контекста');
+      box.append(bar);
     }
-    renderRoadmap(epics);
-    byId('agent-list').replaceChildren(metrics(list(data.agents).map(({role, model, effort, status}) => [role, [model, effort, status].filter(Boolean).join(' · ') || '—']), 'Агенты не указаны.'));
-    byId('role-usage').replaceChildren(metrics(Object.entries(data.usage?.by_role ?? {}).map(([role, usage]) => [role, count(usage?.total_tokens)]), 'Данные о расходе по ролям недоступны.'));
-    byId('config').replaceChildren(metrics([['Проект', data.project], ['Версия', data.version], ['Профиль', profile]]));
-    const tokenLabels = {input_tokens:'Входные',cached_input_tokens:'Кэшированные входные',output_tokens:'Выходные',total_tokens:'Всего'};
-    byId('token-details').replaceChildren(metrics(Object.entries(tokenLabels).filter(([key]) => Number.isFinite(tokens?.[key])).map(([key, label]) => [label, count(tokens[key])]), 'Данные о расходе недоступны.'));
-  };
-
-  const select = (buttons, selected) => {
-    for (const button of buttons) button.setAttribute('aria-pressed', String(button === selected));
-  };
-  const tabs = document.querySelectorAll('nav button');
-  for (const tab of tabs) {
-    tab.addEventListener('click', () => {
-      select(tabs, tab);
-      for (const candidate of tabs) byId(candidate.getAttribute('aria-controls')).hidden = candidate !== tab;
-    });
+    box.title='Последний замер в рамках эпика';
+    box.onclick=()=>show('Контекст сессии',r,'Оценка по последнему запросу в этом эпике');
+    return box;
   }
-  const filters = document.querySelectorAll('[data-filter]');
-  for (const filter of filters) {
-    filter.addEventListener('click', () => {
-      activeFilter = filter.dataset.filter;
-      select(filters, filter);
-      if (state) renderRoadmap(list(state.epics));
-    });
+  function distribution(r){
+    const box=node('div',null,'load');
+    const entries=Object.entries(r.by_model||{});
+    if(r.unknown_model_tokens) entries.push(['Без модели',r.unknown_model_tokens]);
+    if(!entries.length) return node('p','Нет разбивки по моделям','sub');
+    box.append(node('b','Доля токенов по моделям'));
+    if(r.partial) box.append(node('p','Только известные замеры','sub'));
+    for(const [name,n] of entries.sort((a,b)=>b[1]-a[1])){
+      const line=node('p',null,'row');
+      line.append(node('span',modelName(name)),node('span',count(n)+' · '+percent(r.tokens?n/r.tokens:null)));
+      const bar=node('progress');
+      bar.max=r.tokens||1;bar.value=n;bar.setAttribute('aria-label',name);
+      box.append(line,bar);
+    }
+    return box;
   }
-  if (window.PLEXUS) window.renderPlexus(window.PLEXUS);
-  if (!window.PLEXUS && !window.PLEXUS_MCP && /^https?:$/.test(location.protocol)) {
-    const refresh = async () => {
-      try {
-        const response = await fetch('/api/state', {cache:'no-store'});
-        if (!response.ok) throw new Error(String(response.status));
-        window.renderPlexus(await response.json());
-      } catch {
-        connectionWarning = state ? 'Обновление недоступно. Показаны последние полученные данные.' : 'Не удалось получить данные проекта.';
-        renderWarnings();
-      } finally {
-        window.setTimeout(refresh, 15000);
-      }
+  function health(data,stages,runs){
+    const active=runs.filter(r=>r.active);
+    const blockers=stages.filter(s=>s.blocker).length;
+    const failed=Object.values(data.checks||{}).flat().filter(c=>c.code!==0).length;
+    const high=active.filter(r=>ratio(r)>=.6);
+    const reasons=[];
+    if(blockers) reasons.push('Блокеры · '+blockers);
+    if(failed) reasons.push('Ошибки проверок · '+failed);
+    for(const r of high) reasons.push(modelName(r.model)+' · '+percent(ratio(r))+
+      (ratio(r)>=.9?' · близко к лимиту':ratio(r)>=.8?' · подготовьте передачу':' · растёт контекст'));
+    if(data.warnings?.length) reasons.push('Предупреждения · '+data.warnings.length);
+    const blocked=data.budget?.remaining===0 || (blockers && !active.length);
+    const label=blocked?'Заблокировано':blockers?'Требуется решение':reasons.length?'Есть риски':
+      active.length?'По плану':stages.length&&stages.every(s=>s.done)?'Завершено':'Нет активных сессий';
+    const color=blocked||failed||high.some(r=>ratio(r)>=.9)?'danger':reasons.length?'risk':active.length?'good':'muted';
+    byId('health').replaceChildren(node('span',(reasons.length?'⚠ ':'● ')+label,color),
+      node('small',reasons.length?reasons.join(' · '):'Активных сессий · '+active.length));
+  }
+  const agent = (r,stage) => {
+    const button=node('button',null,'agent');
+    const line=node('span',null,'row');
+    const name=(r.model || r.name).replace(/^gpt-([\d.]+)-(astra|sol|terra)$/i,(_,v,n)=>n[0].toUpperCase()+n.slice(1)+' '+v);
+    line.append(node('b',name),hint(node('span',total(r)+' ток.'),r));
+    button.append(line,node('small',[stage,r.goal||r.name,r.active?r.action:null].filter(Boolean).join(' · ')));
+    button.append(node('span','Контекст '+contextText(r),'sub '+severity(r)));
+    button.onclick=()=>{
+      currentDialog={key:stage||r.taskId,index:r.runIndex,id:r.id,name};
+      show(name,r,r.goal||r.name);
     };
-    void refresh();
+    return button;
+  };
+  let state,filter='all',lastActive='',first=true;
+  const opened=new Set(), expanded=new Map(), statuses=new Map();
+  const live=s=>state.pipeline?.[s.id]?.active || !!s.blocker;
+  function task(s) {
+    const work=state.pipeline?.[s.id];
+    const key=s.id;
+    const status=s.blocker?'block':work?.active?'live':s.done?'done':'wait';
+    const label={block:'Блокер',live:'В работе',done:'Готово',wait:work?'Пауза':'В очереди'}[status];
+    const old=statuses.get(key);
+    if(old!==status) expanded.set(key,status==='live'||status==='block');
+    statuses.set(key,status);
+    const item=node('li');
+    const dot=node('span',status==='done'?'✓':status==='block'?'!':'','dot '+status+(old && old!==status && status==='done'?' arrived':''));
+    dot.setAttribute('aria-hidden','true');
+    const title=node('button',null,'task row');
+    title.dataset.focus=key;
+    title.append(node('strong',key.split('-').pop()+'  '+s.title),node('small',label));
+    const tile=node('div',null,'tile');
+    tile.dataset.status=status;
+    item.append(dot,tile);
+    tile.append(title);
+    if(s.blocker) tile.append(node('p',s.blocker,'danger'));
+    if(work){
+      const cost=hint(node('button',spend(work),'spend'),work);
+      cost.dataset.focus=key+'-cost';
+      cost.onclick=()=>show(key,work,s.title);
+      tile.append(cost);
+    }
+    const rows=list(work?.sessions);
+    if(s.blocker) title.onclick=()=>show(key+' · Нужен ответ',work,s.blocker);
+    else if(rows.length){
+      title.setAttribute('aria-expanded',String(expanded.get(key)));
+      title.title=expanded.get(key)?'Свернуть агентов':'Показать агентов';
+      title.append(node('small',expanded.get(key)?'⌃':'⌄'));
+      title.onclick=()=>{expanded.set(key,!expanded.get(key));renderRoadmap(state.epics)};
+    }else title.disabled=true;
+    if(expanded.get(key) && rows.length){
+      const tree=node('div',null,'tree');
+      rows.forEach((r,i)=>{
+        const btn=agent({...r,taskId:key,runIndex:i});
+        btn.dataset.focus=key+'-agent-'+i;
+        tree.append(btn);
+      });
+      tile.append(tree);
+    }
+    const checks=list(state.checks?.[key]);
+    if(checks.length){
+      const box=node('div',null,'checks');
+      for(const check of checks){
+        const pass=check.code===0;
+        const btn=node('button',(pass?'✓ ':'✕ ')+check.label,pass?'good':'danger');
+        btn.onclick=()=>show(check.label,null,[pass?'Пройдено':'Ошибка','Код '+check.code,
+          elapsed(check),new Date(check.at*1000).toLocaleString('ru-RU')].join(' · '));
+        box.append(btn);
+      }
+      tile.append(box);
+    }
+    return item;
   }
+  function epic(e){
+    const d=node('details');
+    d.dataset.epic=e.id;
+    d.open=opened.has(e.id);
+    d.ontoggle=()=>{
+      if(d.isConnected) d.open?opened.add(e.id):opened.delete(e.id);
+    };
+    const h=node('summary');
+    h.dataset.focus=e.id;
+    const title=node('span',null,'row');
+    const stages=list(e.stages);
+    const done=stages.filter(s=>s.done).length;
+    const r=state.pipeline?.[e.id];
+    title.append(node('span',e.id,'muted'),node('strong',e.title),node('small',stages.length?done+' из '+stages.length:e.section));
+    h.append(title);
+    if(e.description) h.append(node('span',e.description,'desc'));
+    if(r) h.append(hint(node('small',spend(r),'compact'),r));
+    d.append(h);
+    if(stages.length){
+      const progress=node('progress');
+      progress.max=stages.length;progress.value=done;
+      progress.setAttribute('aria-label','Завершено задач '+done+' из '+stages.length);
+      d.append(progress);
+    }
+    if(r) d.append(stats(r));
+    const leads=stages.flatMap(s=>list(state.pipeline?.[s.id]?.sessions)).filter(x=>x.lead);
+    const lead=leads.find(x=>x.active)||leads.at(-1);
+    if(lead) d.append(context(lead));
+    for(const s of stages.filter(s=>s.blocker)){
+      const alert=node('button',s.id+' · '+s.blocker+'   ›','alert');
+      alert.onclick=()=>show(s.id+' · Нужен ответ',state.pipeline?.[s.id],s.blocker);
+      d.append(alert);
+    }
+    const ol=node('ol');
+    for(const s of stages) if(filter!=='live'||live(s)) ol.append(task(s));
+    d.append(node('h2',stages.length?'Задачи':'Задачи пока не добавлены'),ol);
+    return d;
+  }
+  function renderRoadmap(epics){
+    const current=epics.find(e=>e.stages.some(live));
+    if(current && current.id!==lastActive) opened.add(current.id);
+    else if(first && !current){
+      const recent=epics.find(e=>state.pipeline?.[e.id]);
+      if(recent) opened.add(recent.id);
+    }
+    lastActive=current?.id;first=false;
+    const rank=e=>e.stages.some(live)?2:state.pipeline?.[e.id]?1:0;
+    const visible=epics.filter(e=>{
+      const done=e.stages.length && e.stages.every(s=>s.done);
+      return filter==='all'||(filter==='live'?e.stages.some(live):filter==='done'?done:!done);
+    }).sort((a,b)=>rank(b)-rank(a));
+    const road=byId('roadmap');
+    const focused=document.activeElement?.dataset.focus;
+
+    const items=visible.map(epic);
+    // Keep pulses in phase when telemetry updates rebuild the timeline.
+    for(const d of items) for(const dot of d.querySelectorAll('.live')){
+      dot.style.animationDelay=-(performance.now()%2200)+'ms';
+    }
+    road.replaceChildren(...(items.length?items:[node('p',filter==='live'?'Нет активных задач и блокеров':'Эпиков пока нет','sub')]));
+    if(focused) [...road.querySelectorAll('[data-focus]')].find(x=>x.dataset.focus===focused)?.focus({preventScroll:true});
+  }
+  window.renderPlexus=data=>{
+    if(!Array.isArray(data?.epics))return;
+    state=data;
+    if(dialog.open && currentDialog){
+      const {key,index,id,name}=currentDialog;
+      const run=data.pipeline?.[key]?.sessions?.[index];
+      if(run?.id===id) show(name,run,run.goal||run.name);
+    }
+    byId('stamp').textContent=window.PLEXUS||window.PLEXUS_MCP?'Снимок':'Обновлено '+new Date().toLocaleTimeString('ru-RU');
+    byId('warnings').replaceChildren(...list(data.warnings).map(x=>node('p',x)));
+    byId('project').textContent=data.project;
+    const stages=data.epics.flatMap(e=>e.stages);
+    byId('progress-text').textContent=stages.length?'Завершено этапов — '+stages.filter(s=>s.done).length+' из '+stages.length:'В дорожной карте пока нет этапов';
+    renderRoadmap(data.epics);
+    const runs=stages.flatMap(s=>list(data.pipeline?.[s.id]?.sessions).map((r,i)=>({...r,stage:s.id,runIndex:i}))).sort((a,b)=>Number(b.active)-Number(a.active));
+    health(data,stages,runs);
+    byId('sessions').replaceChildren(...(runs.length?runs.map(r=>agent(r,r.stage)):[node('p','Нет привязанных сессий','sub')]));
+    byId('agent-list').replaceChildren(metrics(list(data.agents).map(r=>[r.role,[r.model,r.effort,r.status].join(' · ')])));
+    const plan=data.pipeline?.plan;
+    byId('scope').replaceChildren(...(plan?[stats(plan),distribution(plan),metrics(breakdown(plan))]:[node('p','Нет замеров задач')]));
+    const extra=[];
+    if(data.budget) extra.push(['Лимит',count(data.budget.limit)],['Остаток',count(data.budget.remaining)]);
+    if(data.usage?.credits!=null) extra.push(['Оценка в кредитах',String(data.usage.credits)]);
+    byId('token-details').replaceChildren(metrics([...breakdown(data.usage?.tokens),...extra]));
+    byId('role-usage').replaceChildren(metrics(Object.entries(data.usage?.by_role||{}).map(([k,v])=>[k,total(v)])));
+    byId('config').replaceChildren(metrics([['Проект',data.project],['Версия',data.version],['Профиль',data.profile]]));
+  };
+  const tabs=document.querySelectorAll('nav button');
+  for(const t of tabs)t.onclick=()=>{
+    for(const b of tabs){
+      b.setAttribute('aria-pressed',String(t===b));
+      byId(b.getAttribute('aria-controls')).hidden=b!==t;
+    }
+    scrollTo(0,0);
+  };
+  const filters=document.querySelectorAll('[data-filter]');
+  for(const b of filters)b.onclick=()=>{
+    filter=b.dataset.filter;
+    filters.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    if(state){
+      if(filter==='live') for(const e of state.epics) if(e.stages.some(live)) opened.add(e.id);
+      renderRoadmap(state.epics);
+    }
+  };
+  async function refresh(){
+    try{
+      const response=await fetch('/api/state',{cache:'no-store'});
+      if(!response.ok)throw Error();
+      window.renderPlexus(await response.json());
+    }catch{
+      byId('warnings').textContent='Нет связи с панелью. Данные могут устареть.';
+    }finally{setTimeout(refresh,3000)}
+  }
+  if(window.PLEXUS) window.renderPlexus(window.PLEXUS);
+  else if(!window.PLEXUS_MCP && /^https?:$/.test(location.protocol)) void refresh();
 })();
 </script>
 </body>
