@@ -51,6 +51,6 @@ class Installation(unittest.TestCase):
 
     def test_local_edit(self):
         self.invoke()
-        self.rules.write_text(self.rules.read_text().replace('Astra', 'Other'))
+        self.rules.write_text(self.rules.read_text().replace('Руководитель', 'Other'))
         self.invoke(status=2)
         self.assertIn('Other', self.rules.read_text())

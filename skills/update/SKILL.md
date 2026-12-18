@@ -1,14 +1,20 @@
 ---
 name: update
 description: Update Plexus to the latest version — both marketplaces (plexus, plexus-beta) that are installed and the plugin in every scope. Use when the user invokes /plexus:update, or says «обнови Плексус», «есть новая версия», "update plexus".
-version: 1.0.0
+version: 2.0.0
 ---
 
 # Update Plexus
 
 Корень Плексуса — `${CLAUDE_PLUGIN_ROOT}`; в Codex и OpenCode не раскрывается — бери путь из строки контекста «корень Плексуса: …», а если её нет — папку на два уровня выше этого SKILL.md.
 
-Run exactly one command and print its last line as the answer:
+В Codex из доверенного проекта выполни
+`python3 "<корень Плексуса>/доставка/codex/setup.py" . --update`.
+Если клиент отличается от codex в PATH, передай --cli с путём к его исполняемому файлу.
+Покажи версию, результат проверки и необходимость новой сессии. При конфликте
+сообщи причину и сохрани настройки. На этом закончи.
+
+In other environments, run exactly one command and print its last line as the answer:
 
 ```
 bash ${CLAUDE_PLUGIN_ROOT}/lib/обновить.sh
