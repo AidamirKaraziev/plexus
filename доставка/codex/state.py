@@ -13,6 +13,8 @@ BASE = HERE.parents[1]
 VERSION = (BASE / "VERSION").read_text().strip()
 sys.path.insert(0, str(BASE / "lib"))
 from codex_usage import summarize
+from pipeline import project_view
+from checks import results
 
 
 def local(root, name):
@@ -31,7 +33,7 @@ def epics(root):
     for line in plan.read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
             section = line[3:].strip()
-        match = re.match(r"^- \*\*(E\d+) · (.+?)\*\*", line)
+        match = re.match(r"^- \*\*(E\d+)\s+(?:·\s+)?(.+?)\*\*", line)
         if not match:
             continue
         key, title = match.groups()
@@ -42,15 +44,22 @@ def epics(root):
         for path in paths[:1]:
             body = local(root, path).read_text(encoding="utf-8")
             for row in body.splitlines():
+                blocker = re.fullmatch(r"\s+Блокер:\s*(.+)", row, re.I)
+                if blocker and stages and not stages[-1]["done"]:
+                    stages[-1]["blocker"] = blocker[1].strip()
                 stage = re.match(r"^\s*-\s*\[([xX ])\]\s*(?:(S\d+) )?(.+)", row)
                 if stage and "~~" not in row and not re.match(r"^[A-Z]\d+\s", stage[3]):
                     done, code, name = stage.groups()
                     stages.append(dict(id=key+"-"+(code or str(len(stages)+1)), title=name.split(" · ")[0], done=done.lower()=="x"))
-        result.append(dict(id=key, title=title, section=section, stages=stages))
+        epic = dict(id=key, title=title, section=section, stages=stages)
+        description = line[match.end():].partition(" — ")[2].split(" · ")[0].strip()
+        if description:
+            epic["description"] = description
+        result.append(epic)
     return result
 
 
-def usage_for(root, thread, warnings):
+def usage_for(root, thread, warnings, pipeline):
     if not thread:
         return None, {}
     folder = Path(os.environ.get("CODEX_HOME") or Path.home()/".codex") / "sessions"
@@ -72,6 +81,7 @@ def usage_for(root, thread, warnings):
     if not cwd or Path(cwd).resolve() != root:
         warnings.append("Сессия относится к другому каталогу")
         return None, {}
+    pipeline.update(project_view(root, sessions, thread))
     statuses = {}
     for item in sessions:
         if item["role"] not in ("root", "astra", "sol", "terra"):
@@ -120,7 +130,8 @@ def snapshot(project, thread=None):
     warnings = []
     settings = local(root, ".codex/plexus.json")
     config = json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else {}
-    usage, statuses = usage_for(root, thread, warnings)
+    pipeline = {}
+    usage, statuses = usage_for(root, thread, warnings, pipeline)
     agents = []
     for role in ("root","astra","sol","terra"):
         path = local(root, ".codex/config.toml" if role=="root" else f".codex/agents/{role}.toml")
@@ -137,7 +148,7 @@ def snapshot(project, thread=None):
         if left == 0:
             warnings.append("Бюджет сессии исчерпан. Приостановите новые задания.")
     return dict(project=root.name, version=VERSION, profile=config.get("profile","Без профиля"),
-                epics=epics(root), agents=agents, usage=usage, warnings=warnings, budget=budget)
+                checks=results(root, thread) if usage else {}, pipeline=pipeline, epics=epics(root), agents=agents, usage=usage, warnings=warnings, budget=budget)
 
 
 if __name__ == "__main__":
@@ -148,5 +159,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     state = snapshot(args.project, args.thread)
     if args.brief:
-        del state["epics"]
+        del state["epics"], state["pipeline"], state["checks"]
     print(json.dumps(state, ensure_ascii=False))

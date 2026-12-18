@@ -87,6 +87,33 @@ class PanelTests(unittest.TestCase):
                         "ROLE_SECRET", "PRIVATE_STAGE_NOTE"):
             self.assertNotIn(private, output)
 
+    def test_check_result_is_local_and_retry_replaces_failure(self):
+        cmd = [sys.executable, str(HERE / "checks.py"), str(self.project),
+               "E49-S2", "Тесты", sys.executable, "-c"]
+        with patch.dict(os.environ, {"CODEX_THREAD_ID": self.thread}):
+            self.assertEqual(subprocess.run(cmd+["raise SystemExit(4)"]).returncode, 4)
+            self.assertEqual(snapshot(self.project,self.thread)["checks"]["E49-S2"][0]["code"], 4)
+            subprocess.run(cmd+["pass # PRIVATE_COMMAND"], check=True)
+        checks = snapshot(self.project,self.thread)["checks"]["E49-S2"]
+        self.assertEqual([x["code"] for x in checks], [0])
+        self.assertNotIn("PRIVATE_COMMAND", (self.project/".codex/plexus-checks.jsonl").read_text())
+        self.assertEqual(snapshot(self.project,None)["checks"], {})
+
+    def test_legacy_epic_without_separator(self):
+        self.write(".claude/plan/roadmap.md", "## Сейчас\n- **E49 Панель** — цель · 1/2\n")
+        epic = snapshot(self.project)["epics"][0]
+        self.assertEqual((epic["id"], epic["title"], len(epic["stages"])), ("E49", "Панель", 2))
+
+    def test_blocker_only_on_unfinished_stage(self):
+        self.write(".claude/plan/E49-49.md", """- [x] S01 Готово
+  Блокер: Старый вопрос
+- [ ] S02 Проверка
+  Блокер: Какую роль выбрать?
+""")
+        stages = snapshot(self.project, self.thread)["epics"][0]["stages"]
+        self.assertNotIn("blocker", stages[0])
+        self.assertEqual(stages[1]["blocker"], "Какую роль выбрать?")
+
     def test_snapshot_projects_stage_and_usage_fields(self):
         self.assert_projected(snapshot(self.project, self.thread))
 
