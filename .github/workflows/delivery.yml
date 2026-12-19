@@ -29,5 +29,7 @@ jobs:
         run: node доставка/собрать.mjs версия --проверить
       - name: Проверить импорт ролей Codex
         run: python3 -m unittest discover -s доставка/codex
+      - name: Проверить авторство эпиков и выбор почты
+        run: python3 -m unittest discover -s lib -p test_ownership.py
       - name: Проверить доставку
         run: bash проверить-доставку.sh

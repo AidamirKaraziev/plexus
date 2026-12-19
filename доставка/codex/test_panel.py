@@ -68,7 +68,10 @@ class PanelTests(unittest.TestCase):
     def assert_projected(self, data):
         self.assertEqual(data["project"], self.project.name)
         self.assertEqual(data["profile"], "balanced")
-        self.assertEqual(data["epics"], [
+        projected = json.loads(json.dumps(data["epics"]))
+        for epic in projected:
+            epic.pop("ownership")
+        self.assertEqual(projected, [
             {"id": "E49", "title": "Панель", "section": "В работе", "stages": [
                 {"id": "E49-S1", "title": "Модель", "done": True},
                 {"id": "E49-S2", "title": "Панель", "done": False},
@@ -86,6 +89,19 @@ class PanelTests(unittest.TestCase):
         for private in (str(self.base), self.thread, "TRANSCRIPT_SECRET", "CONFIG_SECRET",
                         "ROLE_SECRET", "PRIVATE_STAGE_NOTE"):
             self.assertNotIn(private, output)
+
+    def test_epic_author_from_git(self):
+        def git(*args):
+            subprocess.run(["git", "-C", str(self.project), *args], check=True, capture_output=True)
+        git("init", "-q")
+        git("config", "user.name", "Ivan")
+        git("config", "user.email", "i@test")
+        git("add", ".claude/plan")
+        git("commit", "-qm", "plan")
+        epic = snapshot(self.project)["epics"][0]
+        self.assertEqual(epic["ownership"]["author"], "Ivan <i@test>")
+        self.assertTrue(epic["ownership"]["mine"])
+        self.assertTrue(all("ownership" not in stage for stage in epic["stages"]))
 
     def test_check_result_is_local_and_retry_replaces_failure(self):
         cmd = [sys.executable, str(HERE / "checks.py"), str(self.project),

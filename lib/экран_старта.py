@@ -25,6 +25,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ownership import Ownership  # noqa: E402
 from counters import EPIC, stages  # noqa: E402
 from streams import ТИП_ЭПИКА, project_type  # noqa: E402
 from заметка import тупики  # noqa: E402
@@ -110,7 +111,8 @@ def эпики(repo: Path) -> list[dict]:
         mt = ТИП_ЭПИКА.search(line)
         out.append({"id": eid, "name": name, "section": section,
                     "тип": (mt.group(1) if mt else "") or ptype,
-                    "area": line.rsplit(" · ", 1)[1].strip() if " · " in line else "",
+                    "area": next((p.strip() for p in reversed(line.split(" · ")[1:])
+                                  if re.fullmatch(r"[a-z]+(?:\+[a-z]+)*", p.strip())), ""),
                     "plan": files[0] if files else None})
     return out
 
@@ -164,7 +166,7 @@ def круг(path: Path) -> dict | None:
         return None
     dm = re.search(r"\d{4}-\d{2}-\d{2}", status)
     eid, _, sid = fm.get("этап", "").partition("-")
-    return {"name": path.stem, "epic": eid, "stage": sid or None, "tasks": tasks,
+    return {"name": path.stem, "шапка": fm, "path": path, "epic": eid, "stage": sid or None, "tasks": tasks,
             "goal": goal.replace("`", ""),
             "утверждён": datetime.strptime(dm.group(0), "%Y-%m-%d") if dm else None}
 
@@ -221,20 +223,28 @@ def собрать(repo: Path, now: datetime) -> dict:
     я = git(repo, "config", "user.name")
     журнал = записи_журнала(repo)
     круги = [c for c in (круг(p) for p in sorted((база_знаний(repo) / "круги").glob("*.md"))) if c]
+    book = Ownership(repo)
+    круги = [c for c in круги if book.circle(c["шапка"], c["шапка"].get("этап", ""), c["path"])["mine"]]
     eps = эпики(repo)
     ids = {e["id"] for e in eps}
     for c in круги:  # круг эпика, которого нет в плане, не теряем
-        if c["epic"] and c["epic"] not in ids:
-            eps.append({"id": c["epic"], "name": "(нет в плане)", "section": "Потом", "тип": "", "area": "", "plan": None})
+        if c["epic"] not in ids:
+            eps.append({"id": c["epic"], "name": "(нет в плане)" if c["epic"] else "Самостоятельные круги", "section": "Потом", "тип": "", "area": "", "plan": None})
             ids.add(c["epic"])
     with_circle = {c["epic"] for c in круги}
     first_next = False
-    показ = []
+    показ, назначения = [], {}
     for e in eps:
+        e["назначение"] = назначения[e["id"]] = book.get(e["id"])
+        if not e["назначение"]["mine"] and e["id"] not in with_circle:
+            continue
         e["этапы"] = этапы(e["plan"], known)
+        for s in e["этапы"]:
+            s["назначение"] = book.get(f"{e['id']}-{s['id']}")
+        доступен = not e["этапы"] or any(not s["done"] for s in e["этапы"])
         e["done"], e["total"] = (stages(e["plan"])[:2] if e["plan"] else (None, None))
-        take = e["section"] == "Сейчас" or e["id"] in with_circle
-        if e["section"] == "Дальше" and not first_next and e["этапы"]:
+        take = (e["section"] == "Сейчас" and доступен) or e["id"] in with_circle
+        if e["section"] == "Дальше" and not first_next and e["этапы"] and доступен:
             take, first_next = True, True
         if take:
             показ.append(e)
@@ -284,6 +294,7 @@ def собрать(repo: Path, now: datetime) -> dict:
                 u["warn"] = f"⚠ область {'+'.join(общие)}, как у 🔒[{z['n']}]"
                 break
     return {"проект": шапка(road).get("проект", repo.name), "показ": показ, "узлы": узлы,
+            "почта": book.me, "назначения": назначения,
             "занятые": занятые, "файлы": хвосты(repo)}
 
 
@@ -329,10 +340,19 @@ def строка_ветки(repo: Path) -> str:
     return f"ВЕТКА  {имя} · задача {строки[1]}" if len(строки) > 1 else f"ВЕТКА  {имя}"
 
 
+def подпись(имя: str, назначение: dict) -> str:
+    модуль = назначение["module"]
+    return f" {модуль} · {имя}" if модуль else f" {имя}"
+
+
 def отрисовать(модель: dict, now: datetime, ветка: str, строка_задачи: str = "") -> str:
     rows = []
     for e in модель["показ"]:
-        head = f"{e['id']} {e['name']}" + (f" · {e['тип']}" if e["тип"] else "")
+        head = e["id"] or e["name"]
+        if e["id"]:
+            head += подпись(e["name"], e["назначение"])
+            if e["тип"]:
+                head += f" · {e['тип']}"
         rows.append(("", "", ""))
         rows.append((head, f"{e['done']}/{e['total']}" if e["total"] else "", ""))
         for node in e["узлы"]:
@@ -346,7 +366,8 @@ def отрисовать(модель: dict, now: datetime, ветка: str, с�
             if s.get("warn"):
                 marks.append(s["warn"])
             num = f"[{s['n']}] " if "n" in s else ""
-            rows.append((f" └ {num}{s['id']} {s['name']}", "", "   ".join(marks)))
+            label = подпись(s["name"], s["назначение"])
+            rows.append((f" └ {num}{s['id']}{label}", "", "   ".join(marks)))
             for c in node["круги"]:
                 строки_круга(c, "    ", rows)
     rows = [(обрезать(a, МАКС_КОЛОНКА), b, c) for a, b, c in rows]
@@ -354,6 +375,9 @@ def отрисовать(модель: dict, now: datetime, ветка: str, с�
     out = [f"ПЛАН  {модель['проект']} · {ветка} · {now.day} {МЕСЯЦЫ[now.month - 1]}"]
     if строка_задачи:
         out.append(строка_задачи)
+    if not rows:
+        out.append("Нет своих работ в очереди. Проверьте авторов эпиков в /plexus:start panel."
+                   if модель.get("почта") else "Настройте git config user.email для выбора своей работы.")
     for left, cnt, marks in rows:
         out.append((left.ljust(width + 2) + cnt.ljust(6) + marks).rstrip())
     return "\n".join(out + хвосты_текст(модель))
@@ -382,6 +406,12 @@ def хвосты_текст(модель: dict) -> list[str]:
 
 # ---------- замок, выбор, передача ----------
 
+def причина_отказа(назначение: dict) -> str:
+    if not назначение["author"]:
+        return "автор не найден в истории Git"
+    return f"автор: {назначение['author']}"
+
+
 def взять(repo: Path, имя: str, now: datetime) -> tuple[int, str]:
     """Пишет замок круга. Чужой свежий замок — код 2; свой и брошенный перезаписываются."""
     я = git(repo, "config", "user.name")
@@ -390,10 +420,14 @@ def взять(repo: Path, имя: str, now: datetime) -> tuple[int, str]:
     файл = база_знаний(repo) / "круги" / f"{имя}.md"
     if not файл.exists():
         return 1, f"нет круга «{имя}» в {база_знаний(repo).name}/круги/ (этап без круга замок не берёт)"
+    fm = шапка(файл.read_text(encoding="utf-8"))
+    назначение = Ownership(repo).circle(fm, fm.get("этап", ""), файл)
+    if not назначение["mine"]:
+        return 2, f"круг «{имя}»: {причина_отказа(назначение)}"
     z = замок(repo, имя, now, я)
     if z and z["кто"] != "ты" and not z["брошен"]:
         return 2, f"круг «{имя}» занят: {z['кто']}, с {z['с']:%H:%M}"
-    цель = шапка(файл.read_text(encoding="utf-8")).get("этап") or имя
+    цель = fm.get("этап") or имя
     p = repo / ".claude" / "locks" / f"{имя}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps({"кто": я, "с": now.strftime("%Y-%m-%d %H:%M"), "цель": цель}, ensure_ascii=False), encoding="utf-8")
@@ -431,7 +465,10 @@ def выбрать(модель: dict, цель: str) -> tuple[int, str]:
         ответ = ([max(круги, key=lambda c: sum(t["done"] for t in c["tasks"]) / len(c["tasks"]))] if круги
                  else этапы_[:1] or свободные[:1])
     if not ответ:
-        return 2, f"нечего выбрать для «{цель}»: всё занято или нет такого этапа"
+        назначение = модель.get("назначения", {}).get(цель.partition("-")[0])
+        причина = (причина_отказа(назначение) if назначение and not назначение["mine"]
+                   else "нет доступных кругов или этапов")
+        return 2, f"нечего выбрать для «{цель}»: {причина}"
     u = ответ[0]
     return 0, f"круг «{u['name']}»" if u["kind"] == "круг" else f"этап {u['sel']}"
 
@@ -451,7 +488,16 @@ def строки_тупиков(repo: Path, имя: str, есть: list[str]) ->
 
 def передача(repo: Path, имя: str) -> tuple[int, str]:
     """Передача из vault/передачи/<имя>.md («Ждёт тебя» первым) или, если её нет, «Сделано/Дальше» из файла круга."""
-    p = база_знаний(repo) / "передачи" / f"{имя}.md"
+    база = база_знаний(repo)
+    файл = база / "круги" / f"{имя}.md"
+    p = база / "передачи" / f"{имя}.md"
+    if not файл.exists() and not p.exists():
+        return 1, f"нет ни передачи, ни круга «{имя}»"
+    текст_круга = файл.read_text(encoding="utf-8") if файл.exists() else ""
+    fm = шапка(текст_круга or p.read_text(encoding="utf-8"))
+    назначение = Ownership(repo).circle(fm, fm.get("этап", ""), файл)
+    if not назначение["mine"]:
+        return 2, f"передача «{имя}»: {причина_отказа(назначение)}"
     if p.exists():
         текст = p.read_text(encoding="utf-8")
         if текст.startswith("---"):
@@ -474,11 +520,8 @@ def передача(repo: Path, имя: str) -> tuple[int, str]:
             части[НЕ_ПОВТОРЯТЬ] = [*строки, *новые]
         порядок = sorted(части, key=lambda k: k != "Ждёт тебя")  # sorted стабилен: остальные в своём порядке
         return 0, "\n\n".join(f"## {k}\n" + "\n".join(части[k]).strip() for k in порядок)
-    файл = база_знаний(repo) / "круги" / f"{имя}.md"
-    if not файл.exists():
-        return 1, f"нет ни передачи, ни круга «{имя}»"
     sect, задачи, итог = None, [], []
-    for line in файл.read_text(encoding="utf-8").splitlines():
+    for line in текст_круга.splitlines():
         if line.startswith("## "):
             sect = line[3:].strip()
         elif sect == "Задачи" and line.startswith("### "):
@@ -693,8 +736,34 @@ def самопроверка() -> int:
         сверить("свои строки целы, в разделе ровно 5", ("своё" in раздел, len(раздел)), (True, МАКС_ТУПИКОВ))
         сверить("тупик другого эпика виден своему кругу", "[[чужой тупик]]" in передача(repo, "круг без этапа")[1], True)
         (repo / "vault" / "круги" / "пустой эпик.md").write_text(
-            "---\nэтап: E09\nстатус: утверждено 2026-11-01\n---\n\n## Задачи\n\n### т\n", encoding="utf-8")
-        сверить("у эпика нет тупиков — раздела нет", НЕ_ПОВТОРЯТЬ in передача(repo, "пустой эпик")[1], False)
+            "---\nстатус: утверждено 2026-11-01\n---\n\n## Задачи\n\n### т\n", encoding="utf-8")
+        subprocess.run(["git", "add", "vault/круги/пустой эпик.md"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-qm", "самостоятельный круг"], cwd=repo, check=True)
+        код, текст_ = передача(repo, "пустой эпик")
+        сверить("у самостоятельного круга нет тупиков", (код, НЕ_ПОВТОРЯТЬ in текст_), (0, False))
+        with (plan / "roadmap.md").open("a", encoding="utf-8") as f:
+            f.write("\n## Сейчас\n- **E03 · Чужой эпик** · lib\n")
+        (plan / "E03-третий.md").write_text("- [ ] S01 Секретный этап · lib\n", encoding="utf-8")
+        файл_круга("чужой круг", "E03-S01", "2026-11-02", ["секрет"], [])
+        (замки / "занятый круг.json").write_text(
+            json.dumps({"кто": "Ваня", "с": "2026-11-03 14:20", "цель": "занятый круг"}, ensure_ascii=False),
+            encoding="utf-8")
+        subprocess.run(["git", "add", ".claude/plan", "vault/круги/чужой круг.md"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-qm", "чужой эпик", "--author", "Другой <d@d>"], cwd=repo, check=True)
+        with (plan / "roadmap.md").open("a", encoding="utf-8") as f:
+            f.write("- **E04 · Эпик без коммита** · lib\n")
+        модель = собрать(repo, now)
+        экран = отрисовать(модель, now, "main")
+        for имя in ("Чужой эпик", "Секретный этап", "чужой круг", "Эпик без коммита"):
+            сверить(f"скрыт {имя}", имя in экран, False)
+        for цель, причина in (("E03", "Другой <d@d>"), ("E03-S01", "Другой <d@d>"),
+                              ("E04", "автор не найден")):
+            код, объяснение = выбрать(модель, цель)
+            сверить(цель, (код, причина in объяснение), (2, True))
+        сверить("чужой круг нельзя взять", взять(repo, "чужой круг", now)[0], 2)
+        сверить("чужая передача недоступна", передача(repo, "чужой круг")[0], 2)
+        сверить("auto после фильтра", выбрать(модель, "auto"), (0, "круг «круг без этапа»"))
+        сверить("эпик после фильтра", выбрать(модель, "E01"), (0, "этап E01-S05"))
         print("самопроверка: " + ("не ок" if bad else "ок"))
         return 1 if bad else 0
 
