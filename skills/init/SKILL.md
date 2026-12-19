@@ -1,7 +1,7 @@
 ---
 name: init
 description: Set up a business project from scratch — the knowledge base in vault/, the plan in .claude/plan, the ledger and the git hook — through a short interview, so that /plexus:note, /plexus:roadmap, /plexus:status and /plexus:start start working. Use when the user invokes /plexus:init, or says «заведи проект», «настрой базу знаний здесь», «подключи мои скиллы к этому репозиторию», "set up this project".
-version: 1.2.0
+version: 1.3.0
 ---
 
 # Заводим проект
@@ -29,6 +29,15 @@ git check-attr merge .claude/ledger.jsonl <vault>/проект.md
 ```
 
 `<vault>` — путь из ответа сторожа: база не обязана лежать в `vault/`.
+
+Из корня Git-репозитория, в том числе после нового `git init`, выполни
+`python3 "${CLAUDE_PLUGIN_ROOT}/lib/ownership.py" --profile`. При маркере
+`СПРОСИТЬ ПОЧТУ — да` до ответа «уже заведён» покажи сервер и действующую почту,
+спроси, какую почту использовать для коммитов этого проекта. Предложи текущую,
+другой адрес или отложить. После явного выбора вызови
+`python3 "${CLAUDE_PLUGIN_ROOT}/lib/ownership.py" --confirm-email "<почта>"`
+с адресом как одним аргументом без интерпретации оболочкой. При отказе ничего
+не записывай. Не меняй глобальные настройки, не запрашивай пароли или токены.
 
 Смотреть сверху вниз, первый подходящий пункт — ответ:
 
@@ -193,6 +202,9 @@ ASTRA заведён
 
 Ниже шапки — заголовок «План проекта» и секции `Сейчас` / `Дальше` / `Потом`
 с эпиками из третьего экрана.
+
+В конец строки нового эпика добавь ` · модуль: <модуль>`. Плексус узнает
+автора эпика по первому коммиту его ID. Не добавляй людей в план.
 
 ## Шаблон vault/проект.md
 

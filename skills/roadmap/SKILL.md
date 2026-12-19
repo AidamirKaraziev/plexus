@@ -1,7 +1,7 @@
 ---
 name: roadmap
 description: Plan and decompose work in .claude/plan — create the project plan from scratch, cut an epic into stages that each fit one session, reconcile the plan with reality, reorder priorities. Use when the user invokes /plexus:roadmap, /plexus:roadmap new, /plexus:roadmap E01, /plexus:roadmap sync, or says «декомпозируй», «нарежь задачу», «обнови план», «что у нас по плану», "break this down", "update the plan".
-version: 1.4.0
+version: 1.5.0
 ---
 
 # The plan: epics and stages
@@ -58,6 +58,14 @@ question, and read nothing until the answer arrives.
 | `/plexus:roadmap move` | reorder priorities |
 
 No `.claude/plan/roadmap.md` — mention `/plexus:init` and stop.
+
+## Автор эпика
+
+Автор первого коммита с ID эпика ведёт все его этапы. Не записывай людей в план.
+Сохраняй ID, не используй старые номера повторно. После области эпика можно
+указать ` · модуль: <модуль>`. Начинай название этапа с короткого действия
+и результата, например `- [ ] S01 Собрать пакет Codex · infra`.
+Новые эпики появятся в личном старте после первого коммита.
 
 ## `/plexus:roadmap new` — the plan from scratch
 

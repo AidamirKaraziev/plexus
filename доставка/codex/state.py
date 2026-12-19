@@ -15,6 +15,9 @@ sys.path.insert(0, str(BASE / "lib"))
 from codex_usage import summarize
 from pipeline import project_view
 from checks import results
+from ownership import Ownership
+from plan_history import EPIC
+from plan_history import EPIC
 
 
 def local(root, name):
@@ -33,10 +36,14 @@ def epics(root):
     for line in plan.read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
             section = line[3:].strip()
-        match = re.match(r"^- \*\*(E\d+)\s+(?:·\s+)?(.+?)\*\*", line)
+        match = EPIC.match(line)
         if not match:
             continue
-        key, title = match.groups()
+        key = match[1]
+        heading, end, tail = line[match.end():].partition("**")
+        if not end:
+            continue
+        title = heading.strip(" ·") or tail.partition(" — ")[0].split(" · ")[0].strip() or key
         stages = []
         paths = sorted(plan.parent.glob(key + "-*.md"))
         if not paths:
@@ -52,7 +59,7 @@ def epics(root):
                     done, code, name = stage.groups()
                     stages.append(dict(id=key+"-"+(code or str(len(stages)+1)), title=name.split(" · ")[0], done=done.lower()=="x"))
         epic = dict(id=key, title=title, section=section, stages=stages)
-        description = line[match.end():].partition(" — ")[2].split(" · ")[0].strip()
+        description = tail.partition(" — ")[2].split(" · ")[0].strip()
         if description:
             epic["description"] = description
         result.append(epic)
@@ -147,8 +154,12 @@ def snapshot(project, thread=None):
         budget = dict(limit=limit, remaining=left)
         if left == 0:
             warnings.append("Бюджет сессии исчерпан. Приостановите новые задания.")
+    roadmap = epics(root)
+    book = Ownership(root)
+    for epic in roadmap:
+        epic["ownership"] = book.get(epic["id"])
     return dict(project=root.name, version=VERSION, profile=config.get("profile","Без профиля"),
-                checks=results(root, thread) if usage else {}, pipeline=pipeline, epics=epics(root), agents=agents, usage=usage, warnings=warnings, budget=budget)
+                checks=results(root, thread) if usage else {}, pipeline=pipeline, epics=roadmap, agents=agents, usage=usage, warnings=warnings, budget=budget)
 
 
 if __name__ == "__main__":

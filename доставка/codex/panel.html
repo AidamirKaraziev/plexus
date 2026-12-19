@@ -28,6 +28,10 @@ h2{font-size:17px;margin:17px 0 10px}p{margin:5px 0}
 .filters button{font-size:12px;padding:4px 7px;color:var(--dim)}
 .filters [aria-pressed=true]{background:var(--hover);color:var(--fg)}
 .filters button:last-child{margin-left:auto}
+.people{padding:4px 0 12px;gap:6px}
+.people select,.people input{font:inherit;font-size:12px;min-width:0;padding:6px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px}
+.people input{flex:1 1 115px}
+.person{display:block;color:var(--dim);margin-top:4px;overflow-wrap:anywhere}
 details{border-bottom:1px solid var(--line)}
 summary{padding:12px 2px}
 summary strong{font-size:15px;flex:1}
@@ -131,6 +135,15 @@ li:not(:last-child):before{top:31px;bottom:-16px}
 <button data-filter="done" aria-pressed="false">Завершённые</button>
 <button data-filter="live" aria-pressed="false">Только активные</button>
 </div>
+<div class="filters people" aria-label="Авторы">
+  <select id="owner-filter" aria-label="Фильтр авторов">
+    <option value="all">Вся команда</option>
+    <option value="mine">Мои</option>
+    <option value="unknown">Автор неизвестен</option>
+  </select>
+  <input id="person-search" type="search" placeholder="Имя или почта автора" aria-label="Поиск автора по имени или почте">
+</div>
+<div class="row sub"><span id="epic-count"></span><span id="release" style="margin-left:auto"></span></div>
 <div id="roadmap"></div>
 <h2>Прогресс проекта</h2><p id="progress-text" class="sub">Ожидание данных</p>
 </section>
@@ -292,6 +305,14 @@ li:not(:last-child):before{top:31px;bottom:-16px}
   let state,filter='all',lastActive='',first=true;
   const opened=new Set(), expanded=new Map(), statuses=new Map();
   const live=s=>state.pipeline?.[s.id]?.active || !!s.blocker;
+  function matchesOwnership(item){
+    const o=item.ownership||{}, f=byId('owner-filter').value, q=byId('person-search').value.trim().toLocaleLowerCase();
+    return (f==='all'||(f==='mine'&&o.mine)||(f==='unknown'&&!o.author)) && (!q||String(o.author||'').toLocaleLowerCase().includes(q));
+  }
+  function ownershipInfo(item){
+    const o=item.ownership||{};
+    return node('small',[o.module,o.author?'Автор — '+o.author:'Автор неизвестен'].filter(Boolean).join(' · '),'person');
+  }
   function task(s) {
     const work=state.pipeline?.[s.id];
     const key=s.id;
@@ -305,7 +326,7 @@ li:not(:last-child):before{top:31px;bottom:-16px}
     dot.setAttribute('aria-hidden','true');
     const title=node('button',null,'task row');
     title.dataset.focus=key;
-    title.append(node('strong',key.split('-').pop()+'  '+s.title),node('small',label));
+    title.append(node('strong',key+'  '+s.title),node('small',label));
     const tile=node('div',null,'tile');
     tile.dataset.status=status;
     item.append(dot,tile);
@@ -363,6 +384,7 @@ li:not(:last-child):before{top:31px;bottom:-16px}
     const r=state.pipeline?.[e.id];
     title.append(node('span',e.id,'muted'),node('strong',e.title),node('small',stages.length?done+' из '+stages.length:e.section));
     h.append(title);
+    h.append(ownershipInfo(e));
     if(e.description) h.append(node('span',e.description,'desc'));
     if(r) h.append(hint(node('small',spend(r),'compact'),r));
     d.append(h);
@@ -373,17 +395,18 @@ li:not(:last-child):before{top:31px;bottom:-16px}
       d.append(progress);
     }
     if(r) d.append(stats(r));
-    const leads=stages.flatMap(s=>list(state.pipeline?.[s.id]?.sessions)).filter(x=>x.lead);
+    const matching=stages.filter(s=>filter!=='live'||live(s));
+    const leads=matching.flatMap(s=>list(state.pipeline?.[s.id]?.sessions)).filter(x=>x.lead);
     const lead=leads.find(x=>x.active)||leads.at(-1);
     if(lead) d.append(context(lead));
-    for(const s of stages.filter(s=>s.blocker)){
+    for(const s of matching.filter(s=>s.blocker)){
       const alert=node('button',s.id+' · '+s.blocker+'   ›','alert');
       alert.onclick=()=>show(s.id+' · Нужен ответ',state.pipeline?.[s.id],s.blocker);
       d.append(alert);
     }
     const ol=node('ol');
-    for(const s of stages) if(filter!=='live'||live(s)) ol.append(task(s));
-    d.append(node('h2',stages.length?'Задачи':'Задачи пока не добавлены'),ol);
+    for(const s of matching) ol.append(task(s));
+    d.append(node('h2',matching.length?'Задачи':stages.length?'Нет этапов по фильтру':'Задачи пока не добавлены'),ol);
     return d;
   }
   function renderRoadmap(epics){
@@ -397,17 +420,19 @@ li:not(:last-child):before{top:31px;bottom:-16px}
     const rank=e=>e.stages.some(live)?2:state.pipeline?.[e.id]?1:0;
     const visible=epics.filter(e=>{
       const done=e.stages.length && e.stages.every(s=>s.done);
-      return filter==='all'||(filter==='live'?e.stages.some(live):filter==='done'?done:!done);
+      return (filter==='all'||(filter==='live'?e.stages.some(live):filter==='done'?done:!done)) && matchesOwnership(e);
     }).sort((a,b)=>rank(b)-rank(a));
     const road=byId('roadmap');
     const focused=document.activeElement?.dataset.focus;
 
+    byId('epic-count').textContent='Показано эпиков — '+visible.length+' из '+epics.length;
+    byId('release').textContent=state.version?'Plexus '+state.version:'';
     const items=visible.map(epic);
     // Keep pulses in phase when telemetry updates rebuild the timeline.
     for(const d of items) for(const dot of d.querySelectorAll('.live')){
       dot.style.animationDelay=-(performance.now()%2200)+'ms';
     }
-    road.replaceChildren(...(items.length?items:[node('p',filter==='live'?'Нет активных задач и блокеров':'Эпиков пока нет','sub')]));
+    road.replaceChildren(...(items.length?items:[node('p',epics.length?'Нет совпадений по фильтрам':'Эпиков пока нет','sub')]));
     if(focused) [...road.querySelectorAll('[data-focus]')].find(x=>x.dataset.focus===focused)?.focus({preventScroll:true});
   }
   window.renderPlexus=data=>{
@@ -454,6 +479,7 @@ li:not(:last-child):before{top:31px;bottom:-16px}
       renderRoadmap(state.epics);
     }
   };
+  for(const id of ['owner-filter','person-search']) byId(id).addEventListener('input',()=>{if(state) renderRoadmap(state.epics)});
   async function refresh(){
     try{
       const response=await fetch('/api/state',{cache:'no-store'});
