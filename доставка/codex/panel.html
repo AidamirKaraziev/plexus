@@ -31,20 +31,11 @@ h2{font-size:17px;margin:17px 0 10px}p{margin:5px 0}
 .people{padding:4px 0 12px;gap:6px}
 .people select,.people input{font:inherit;font-size:12px;min-width:0;padding:6px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px}
 .people input{flex:1 1 115px}
-.person{display:block;color:var(--dim);margin-top:4px;overflow-wrap:anywhere}
-details{border-bottom:1px solid var(--line)}
-summary{padding:12px 2px}
-summary strong{font-size:15px;flex:1}
-details[open] .compact{display:none}
-details[open] summary strong{font-size:18px}
 button:disabled{cursor:default}
 button:disabled:hover{background:none}
 .stats button{border-radius:0}
 .stats button:focus-visible{border-radius:5px}
-summary .row:after{content:"⌄";color:var(--dim)}
-details[open] summary .row:after{transform:rotate(180deg)}
-.desc{display:block;color:var(--dim);margin:4px 0}
-details:not([open]) .desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.desc{color:var(--dim);margin:0 0 12px;font-size:13px}
 progress{display:block;width:100%;height:5px;border:none;border-radius:8px;overflow:hidden;margin:2px 0 14px;accent-color:var(--fg)}
 progress::-webkit-progress-bar{background:var(--line)}
 progress::-webkit-progress-value{background:var(--fg)}
@@ -113,6 +104,82 @@ li:not(:last-child):before{top:31px;bottom:-16px}
 .agent .sub{display:block;margin-top:3px}
 .task:disabled{opacity:1}
 @media(max-width:440px){li{padding-left:26px}.tile{padding:8px}.task small{font-size:11px}.agent .row{flex-wrap:wrap}.tile .tree{padding-left:8px;margin-left:6px}}
+
+:root{--accent:#a4bcff;--paper:#252628;--track:#414448;--mint:#78d5b4}
+@media(prefers-color-scheme:light){:root{--accent:#3159ae;--paper:#fff;--track:#e5e9ef;--mint:#16765a;--bg:#f6f7f9;--line:#dde1e7;--dim:#606a78}}
+#roadmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;margin-top:10px;align-items:start}
+#roadmap details,#step-view{border-radius:15px;border:1px solid var(--line);background:var(--paper);min-width:0}
+#roadmap details[open]{grid-column:1/-1}
+#roadmap summary{display:block;padding:15px 16px;border-radius:14px}
+#roadmap summary:hover{background:color-mix(in srgb,var(--accent) 5%,var(--paper))}
+#roadmap details[open] summary{border-radius:14px 14px 0 0}
+#roadmap details[open]{padding:0 16px 8px}
+#roadmap details[open] summary{margin:0 -16px 12px;border-bottom:1px solid var(--line)}
+.eyebrow,.person,.completion,.step-footer,.next-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.epic-code{font:500 12px ui-monospace,monospace;color:var(--dim);letter-spacing:.02em}
+.status{margin-left:auto;font-size:12px;font-weight:550;color:var(--dim)}
+.status.active{color:var(--accent)}.status.finished{color:var(--mint)}.status.blocked{color:var(--bad)}
+.headline{display:block;font-size:16px;line-height:1.32;letter-spacing:-.25px;margin:9px 0 10px;font-weight:630}
+.person{font-size:12px;font-weight:550;color:var(--accent);gap:6px;min-width:0}
+.avatar{display:grid;place-items:center;font-size:10px;font-weight:650;width:23px;height:23px;border-radius:50%;background:color-mix(in srgb,var(--accent) 13%,var(--paper))}
+.completion{margin-top:12px;gap:11px;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.completion progress{flex:1;min-width:55px;margin:0;height:5px;accent-color:var(--mint)}
+.completion progress::-webkit-progress-bar{background:var(--track)}
+.completion progress::-webkit-progress-value{background:var(--mint);border-radius:5px}
+.next-line{flex-wrap:nowrap;align-items:baseline;color:var(--fg);font-size:13px;border-top:1px solid var(--line);margin-top:12px;padding-top:11px}
+.next-line:after{content:"＋";margin-left:auto;color:var(--dim)}
+details[open] .next-line:after{content:"−"}
+.next-line .epic-code{color:var(--accent);white-space:nowrap}
+#step-view{padding:16px 17px;margin:8px 0 16px;border-top:3px solid var(--accent);scroll-margin-top:106px}
+#step-view h2{margin:12px 0 4px;font-size:21px;letter-spacing:-.45px;line-height:1.22}
+#step-view .kicker{color:var(--accent);font-weight:600;font-size:12px}
+.criteria{padding-top:10px;margin:12px 0 0;border-top:1px solid var(--line);font-size:13px}
+.excerpt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.read-more{display:block;color:var(--accent);font-size:12px;padding:4px 0}
+.criteria b{display:block;font-size:12px;color:var(--dim);margin-bottom:3px}
+.step-footer{justify-content:space-between;margin-top:14px}
+.step-action{font-size:12px;color:var(--accent);font-weight:550;padding:6px 8px;background:color-mix(in srgb,var(--accent) 9%,var(--paper));border-radius:7px}
+.step-action:hover{background:color-mix(in srgb,var(--accent) 16%,var(--paper))}
+#roadmap details{scroll-margin-top:105px}
+#roadmap .tile{scroll-margin-top:110px}
+#roadmap .tile[data-status=wait]{border-color:var(--line)}
+#roadmap .dot{background:var(--paper)}
+#roadmap .dot.done{color:var(--mint)}
+.plan-heading{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:12px 0 0}
+.plan-heading h2{margin:0}
+#roadmap .tile .step-action{margin-top:9px}
+@media(max-width:400px){.filters button:last-child{margin-left:0}#roadmap summary{padding:13px}#step-view{padding:14px}.task{flex-wrap:wrap}.task strong{min-width:115px}}
+nav{overflow-x:auto;white-space:nowrap}
+nav [aria-pressed=true]{color:var(--accent)}
+#measurements{padding-top:14px;scroll-margin-top:200px}
+#measurements h2{margin:0;font-size:20px;letter-spacing:-.45px}
+#measurements h3{margin:0 0 10px;font-size:15px}
+#measurements .row{gap:10px}
+#measurements .m-head{flex-wrap:wrap;margin-bottom:14px}
+.m-head select{border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;padding:7px;font:inherit;font-size:13px;max-width:100%}
+.m-card{border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:clamp(14px,3vw,21px);min-width:0}
+.m-hero{background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 10%,var(--paper)),var(--paper) 85%)}
+.m-badge{color:var(--accent);font-size:12px;font-weight:600;letter-spacing:.03em}
+.m-count{font-size:clamp(40px,7vw,54px);line-height:1.2;font-weight:650;letter-spacing:-2px;margin:9px 0}
+.m-count span{font-size:22px;letter-spacing:-.6px;color:var(--dim);font-weight:500}
+.m-track{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:14px 0 12px}
+.m-track i{height:12px;border-radius:4px;background:var(--track)}
+.m-track .filled{background:var(--mint)}
+.m-track .next{border:1.5px dashed var(--accent);background:transparent}
+.m-note{font-size:13px;line-height:1.5;margin:6px 0;color:var(--dim)}
+.m-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.m-facts b{display:block;font-size:20px;font-weight:600}
+.m-facts small{display:block}
+.m-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,302px),1fr));gap:12px;margin:12px 0}
+#measurements dl{margin:0;font-size:13px}
+#measurements dd{font-weight:600;white-space:nowrap}
+#measurements dl .row:last-child{border:0}
+#measurements details{margin-top:12px}
+#measurements summary{font-weight:550;font-size:13px;color:var(--accent);padding:6px 0}
+#measurements summary:before{content:"＋ ";font-weight:400}
+#measurements details[open] summary:before{content:"− "}
+#measurements .m-results{margin-top:12px}
+@media(max-width:355px){nav{gap:9px;font-size:12px}.m-facts small{font-size:11px}}
 </style>
 </head>
 <body>
@@ -124,11 +191,14 @@ li:not(:last-child):before{top:31px;bottom:-16px}
 <button aria-controls="overview" aria-pressed="true">План</button>
 <button aria-controls="agents" aria-pressed="false">Агенты</button>
 <button aria-controls="cost" aria-pressed="false">Расход</button>
+<button aria-controls="measurements" aria-pressed="false">Замеры</button>
 <button aria-controls="settings" aria-pressed="false" aria-label="Настройки" title="Настройки">⚙</button>
 </nav></header>
 <main>
 <div class="row" id="health" role="status"></div><div id="warnings" role="status"></div>
 <section id="overview">
+<section id="step-view" hidden aria-label="Следующий шаг"></section>
+<div class="plan-heading"><h2>План проекта</h2><span class="sub" id="epic-count"></span><span id="release" class="end sub"></span></div>
 <div class="filters" aria-label="Фильтр эпиков">
 <button data-filter="all" aria-pressed="true">Все</button>
 <button data-filter="active" aria-pressed="false">Открытые</button>
@@ -141,14 +211,21 @@ li:not(:last-child):before{top:31px;bottom:-16px}
     <option value="mine">Мои</option>
     <option value="unknown">Автор неизвестен</option>
   </select>
-  <input id="person-search" type="search" placeholder="Имя или почта автора" aria-label="Поиск автора по имени или почте">
+  <input id="person-search" type="search" placeholder="Ник, имя или почта" aria-label="Поиск автора по имени или почте">
 </div>
-<div class="row sub"><span id="epic-count"></span><span id="release" style="margin-left:auto"></span></div>
+
 <div id="roadmap"></div>
 <h2>Прогресс проекта</h2><p id="progress-text" class="sub">Ожидание данных</p>
 </section>
 <section id="agents" hidden><h2>Сессии задач</h2><div id="sessions"></div><h2>Настроенные роли</h2><div id="agent-list"></div></section>
 <section id="cost" hidden><h2>Задачи этого чата</h2><div id="scope"></div><h2>Весь чат с субагентами</h2><div id="token-details"></div><h2>Расход по ролям</h2><div id="role-usage"></div></section>
+<section id="measurements" hidden aria-label="Замеры Codex">
+<div class="row m-head"><h2>Замеры Codex</h2><select id="measure-window" aria-label="Выборка замера" hidden></select></div>
+<div id="measure-content"><p class="sub">Получаем данные замера…</p></div>
+<details><summary>Как засчитывается круг</summary>
+<p class="m-note">Начните работу через Plexus Start или Task и закройте круг через End. Просмотр панели и пауза не засчитываются.</p>
+<p class="m-note">Один круг учитывается один раз, даже при передаче в другой чат. Для зачёта нужна проверяемая история. Отсутствие данных о токенах не мешает зачёту.</p></details>
+</section>
 <section id="settings" hidden><h2>Настройки проекта</h2><div id="config"></div></section>
 </main>
 <dialog aria-labelledby="modal-title"><div class="row"><h2 id="modal-title"></h2><button id="close">Закрыть</button></div><div id="body"></div></dialog>
@@ -302,16 +379,111 @@ li:not(:last-child):before{top:31px;bottom:-16px}
     };
     return button;
   };
-  let state,filter='all',lastActive='',first=true;
-  const opened=new Set(), expanded=new Map(), statuses=new Map();
+  let state,filter='all',pinned='',stageIndex;
+  const fullCriteria=new Set(), opened=new Set(), expanded=new Map(), statuses=new Map();
   const live=s=>state.pipeline?.[s.id]?.active || !!s.blocker;
   function matchesOwnership(item){
     const o=item.ownership||{}, f=byId('owner-filter').value, q=byId('person-search').value.trim().toLocaleLowerCase();
-    return (f==='all'||(f==='mine'&&o.mine)||(f==='unknown'&&!o.author)) && (!q||String(o.author||'').toLocaleLowerCase().includes(q));
+    return (f==='all'||(f==='mine'&&o.mine)||(f==='unknown'&&!o.author)) &&
+      (!q||[o.author,o.nickname&&'@'+o.nickname].some(value=>String(value||'').toLocaleLowerCase().includes(q)));
   }
   function ownershipInfo(item){
     const o=item.ownership||{};
-    return node('small',[o.module,o.author?'Автор — '+o.author:'Автор неизвестен'].filter(Boolean).join(' · '),'person');
+    const name=o.nickname||String(o.author||'').replace(/<[^>]*>/g,'').trim();
+    const label=name&&!name.includes('@')?name:'Автор неизвестен';
+    const person=node('span',null,'person');
+    const initials=(label.match(/[A-ZА-ЯЁ]/g)||[label[0]]).slice(0,2).join('').toUpperCase();
+    const avatar=node('span',label==='Автор неизвестен'?'?':initials,'avatar');
+    avatar.setAttribute('aria-hidden','true');
+    person.append(avatar,node('span',o.nickname?'@'+label:label));
+    person.setAttribute('aria-label','Автор — '+label);
+    return person;
+  }
+  const running=s=>!!state.pipeline?.[s.id]?.active;
+  const waiting=s=>list(s.after).filter(id=>!stageIndex.get(id)?.done);
+  const closed=e=>e.section==='Закрыто'||(e.stages.length>0&&e.stages.every(s=>s.done));
+  function nextStep(e){
+    if(closed(e)) return;
+    const todo=e.stages.filter(s=>!s.done&&(filter!=='live'||live(s)));
+    return todo.find(running)||todo.find(s=>!s.blocker&&!waiting(s).length)||todo[0];
+  }
+  function status(e,s){
+    if(closed(e)) return node('span','✓ Завершён','status finished');
+    if(s?.blocker) return node('span','! Нужен ответ','status blocked');
+    if(s&&running(s)) return node('span','● В работе','status active');
+    if(s&&waiting(s).length) return node('span','⏸ Зависимость','status');
+    return node('span',s?'○ В очереди':e.section,'status');
+  }
+  function progressFor(e){
+    const total=e.stages.length,done=e.stages.filter(s=>s.done).length;
+    const wrap=node('span',null,'completion'),bar=node('progress');
+    bar.max=total;bar.value=done;bar.setAttribute('aria-label','Завершено этапов');
+    wrap.append(bar,node('span',done+' из '+total));
+    return wrap;
+  }
+  function criterion(s){
+    const box=node('div',null,'criteria');
+    const value=node('span',s.criterion.replace(/`([^`]+)`/g,'$1'));
+    box.append(node('b','Готово, когда'),value);
+    if(value.textContent.length>130){
+      const more=node('button',null,'read-more');
+      const update=()=>{
+        const open=fullCriteria.has(s.id);
+        value.classList.toggle('excerpt',!open);
+        more.textContent=open?'Свернуть':'Читать полностью';
+        more.setAttribute('aria-expanded',String(open));
+      };
+      more.onclick=()=>{
+        if(fullCriteria.has(s.id)) fullCriteria.delete(s.id); else fullCriteria.add(s.id);
+        update();
+      };
+      update();
+      box.append(more);
+    }
+    return box;
+  }
+  function stepView(visible){
+    const pane=byId('step-view');
+    const choices=visible.filter(e=>!closed(e)).map(e=>[e,nextStep(e)]).filter(([,s])=>s);
+    const chosen=choices.find(([e])=>e.stages.some(s=>s.id===pinned&&!s.done));
+    const pair=chosen||choices.find(([,s])=>running(s))||
+      choices.find(([e,s])=>e.ownership?.mine&&e.section==='Сейчас'&&!s.blocker&&!waiting(s).length)||
+      choices.find(([e])=>e.ownership?.mine)||choices[0];
+    pane.hidden=!pair;
+    pane.replaceChildren();
+    if(!pair) return;
+    const [e,first]=pair,s=chosen?e.stages.find(x=>x.id===pinned):first;
+    const top=node('div',null,'eyebrow');
+    top.append(node('span',running(s)?'Текущий этап':chosen?'Выбранный этап':'Следующий шаг','kicker'),node('span',s.id,'epic-code'),status(e,s));
+    const work=state.pipeline?.[s.id];
+    const goal=list(work?.sessions).find(r=>r.active&&r.lead)?.goal;
+    pane.append(top,node('h2',s.title.charAt(0).toLocaleUpperCase()+s.title.slice(1)),node('div',e.title,'sub'));
+    if(goal&&goal!==s.title) pane.append(node('p',goal));
+    if(s.blocker) pane.append(node('p',s.blocker,'danger'));
+    if(waiting(s).length) pane.append(node('p','Ждёт завершения '+waiting(s).join(', '),'sub'));
+    if(s.criterion){
+      const criteria=criterion(s);
+      const more=criteria.querySelector('button');
+      if(more) more.dataset.focus='focus-criterion-'+s.id;
+      pane.append(criteria);
+    }
+    const foot=node('div',null,'step-footer');
+    const jump=node('button','К этапу ↓','step-action');
+    jump.dataset.focus='jump';
+    jump.onclick=()=>{
+      opened.add(e.id);
+      renderRoadmap(state.epics);
+      const target=[...byId('roadmap').querySelectorAll('.task')].find(t=>t.dataset.focus===s.id);
+      if(target) target.closest('.tile').scrollIntoView({block:'start'});
+    };
+    foot.append(ownershipInfo(e));
+    if(chosen){
+      const reset=node('button','Снять фокус','step-action');
+      reset.onclick=()=>{pinned='';renderRoadmap(state.epics)};
+      foot.append(reset);
+    }
+    foot.append(jump);
+    pane.append(foot,progressFor(e));
   }
   function task(s) {
     const work=state.pipeline?.[s.id];
@@ -331,6 +503,19 @@ li:not(:last-child):before{top:31px;bottom:-16px}
     tile.dataset.status=status;
     item.append(dot,tile);
     tile.append(title);
+    if(s.criterion){
+      const criteria=criterion(s);
+      const more=criteria.querySelector('button');
+      if(more) more.dataset.focus='criterion-'+key;
+      tile.append(criteria);
+    }
+    if(!s.done&&waiting(s).length) tile.append(node('p','Ждёт '+waiting(s).join(', '),'sub'));
+    if(!s.done){
+      const pin=node('button','Показать в фокусе ↑','step-action');
+      pin.dataset.focus=key+'-pin';
+      pin.onclick=()=>{pinned=key;renderRoadmap(state.epics);byId('step-view').scrollIntoView({block:'start'})};
+      tile.append(pin);
+    }
     if(s.blocker) tile.append(node('p',s.blocker,'danger'));
     if(work){
       const cost=hint(node('button',spend(work),'spend'),work);
@@ -378,22 +563,20 @@ li:not(:last-child):before{top:31px;bottom:-16px}
     };
     const h=node('summary');
     h.dataset.focus=e.id;
-    const title=node('span',null,'row');
-    const stages=list(e.stages);
-    const done=stages.filter(s=>s.done).length;
+    const stages=list(e.stages),s=nextStep(e);
     const r=state.pipeline?.[e.id];
-    title.append(node('span',e.id,'muted'),node('strong',e.title),node('small',stages.length?done+' из '+stages.length:e.section));
-    h.append(title);
-    h.append(ownershipInfo(e));
-    if(e.description) h.append(node('span',e.description,'desc'));
-    if(r) h.append(hint(node('small',spend(r),'compact'),r));
+    const top=node('span',null,'eyebrow');
+    top.append(node('span',e.id,'epic-code'));
+    if(e.ownership?.module) top.append(node('small',e.ownership.module));
+    top.append(status(e,s));
+    h.append(top,node('strong',e.title,'headline'),ownershipInfo(e));
+    if(stages.length) h.append(progressFor(e));
+    const line=node('span',null,'next-line');
+    if(s) line.append(node('span',s.id.split('-').pop(),'epic-code'),node('span',s.blocker||s.title));
+    else line.append(node('small',stages.length?'Посмотреть этапы':'Описание эпика'));
+    h.append(line);
     d.append(h);
-    if(stages.length){
-      const progress=node('progress');
-      progress.max=stages.length;progress.value=done;
-      progress.setAttribute('aria-label','Завершено задач '+done+' из '+stages.length);
-      d.append(progress);
-    }
+    if(e.description) d.append(node('p',e.description,'desc'));
     if(r) d.append(stats(r));
     const matching=stages.filter(s=>filter!=='live'||live(s));
     const leads=matching.flatMap(s=>list(state.pipeline?.[s.id]?.sessions)).filter(x=>x.lead);
@@ -410,22 +593,17 @@ li:not(:last-child):before{top:31px;bottom:-16px}
     return d;
   }
   function renderRoadmap(epics){
-    const current=epics.find(e=>e.stages.some(live));
-    if(current && current.id!==lastActive) opened.add(current.id);
-    else if(first && !current){
-      const recent=epics.find(e=>state.pipeline?.[e.id]);
-      if(recent) opened.add(recent.id);
-    }
-    lastActive=current?.id;first=false;
-    const rank=e=>e.stages.some(live)?2:state.pipeline?.[e.id]?1:0;
+    stageIndex=new Map(epics.flatMap(e=>e.stages.map(s=>[s.id,s])));
+    const rank=e=>e.stages.some(running)?4:e.stages.some(s=>s.blocker)?3:closed(e)?0:e.section==='Сейчас'?2:1;
     const visible=epics.filter(e=>{
-      const done=e.stages.length && e.stages.every(s=>s.done);
+      const done=closed(e);
       return (filter==='all'||(filter==='live'?e.stages.some(live):filter==='done'?done:!done)) && matchesOwnership(e);
     }).sort((a,b)=>rank(b)-rank(a));
     const road=byId('roadmap');
     const focused=document.activeElement?.dataset.focus;
 
-    byId('epic-count').textContent='Показано эпиков — '+visible.length+' из '+epics.length;
+    stepView(visible);
+    byId('epic-count').textContent=visible.length+' из '+epics.length;
     byId('release').textContent=state.version?'Plexus '+state.version:'';
     const items=visible.map(epic);
     // Keep pulses in phase when telemetry updates rebuild the timeline.
@@ -433,7 +611,96 @@ li:not(:last-child):before{top:31px;bottom:-16px}
       dot.style.animationDelay=-(performance.now()%2200)+'ms';
     }
     road.replaceChildren(...(items.length?items:[node('p',epics.length?'Нет совпадений по фильтрам':'Эпиков пока нет','sub')]));
-    if(focused) [...road.querySelectorAll('[data-focus]')].find(x=>x.dataset.focus===focused)?.focus({preventScroll:true});
+    if(focused) [...byId('overview').querySelectorAll('[data-focus]')].find(x=>x.dataset.focus===focused)?.focus({preventScroll:true});
+  }
+  const picker=byId('measure-window');
+  const windowName=i=>i===0?'Исходный замер':i===1?'После пилота':'Повтор '+(i-1);
+  let picked=null, lastMeasure='';
+  picker.onchange=()=>{picked=Number(picker.value);renderMeasures(state.measurements)};
+  function renderMeasures(data){
+    const windows=list(data?.windows), latest=windows.length-1;
+    const index=picked===null||picked>latest?latest:picked;
+    const signature=JSON.stringify([index,data]);
+    if(signature===lastMeasure)return;
+    const area=byId('measure-content');
+    picker.hidden=latest<1;
+    if(picker.options.length!==windows.length){
+      picker.replaceChildren(...windows.map((w,i)=>new Option(windowName(i),i)));
+    }
+    picker.value=String(index);
+    const w=windows[index];
+    if(!w){
+      area.replaceChildren(node('p',data?.status==='inactive'?'Для этого проекта сбор замеров не включён.':'Не удалось прочитать замеры. Проверьте локальные данные Codex.','m-card'));
+      lastMeasure=signature;
+      return;
+    }
+    const n=w.completed, target=data.target, ready=n===target;
+    const card=title=>{
+      const box=node('div',null,'m-card');
+      if(title)box.append(node('h3',title));
+      return box;
+    };
+    const hero=card();
+    hero.classList.add('m-hero');
+    const top=node('div',null,'row');
+    const label=w.frozen?'Выборка сохранена':ready?'Выборка набрана':'Сбор данных';
+    top.append(node('b',windowName(index),'m-badge'),node('small',label));
+    const big=node('div',count(n),'m-count');
+    big.append(node('span',' / '+target+' кругов'));
+    const track=node('div',null,'m-track');
+    track.setAttribute('role','progressbar');
+    for(const [key,value] of Object.entries({label:'Зачтено кругов',valuenow:n,valuemin:0,valuemax:target})){
+      track.setAttribute('aria-'+key,value);
+    }
+    for(let i=0;i<target;i++)track.append(node('i',null,i<n?'filled':i===n?'next':''));
+    const note=!n?'Первый результат появится после закрытия круга через Plexus End.':
+      !ready?'Осталось набрать ещё '+(target-n)+' из '+target+'. Показатели ниже предварительные.':
+      index?'Сравнение с исходной выборкой приведено ниже.':
+      data.status==='active'?'Проверьте результаты перед запуском пилота.':'Исходная выборка сохранена для сравнения.';
+    hero.append(top,big,track,node('p',note,'m-note'));
+    const facts=node('div',null,'m-facts');
+    for(const [title,value] of [['Зачтено',n],['Не закрыто',w.frozen?null:w.pending],['Исключено',w.incomplete]]){
+      const cell=node('div');
+      cell.append(node('b',count(value)),node('small',title));
+      facts.append(cell);
+    }
+    hero.append(facts);
+    const parts=[hero];
+    if(w.incomplete){
+      const omitted=card('Почему круги не зачтены');
+      omitted.classList.add('m-results');
+      omitted.append(metrics(Object.entries(w.reasons||{}),'Подробности недоступны.'));
+      if(w.recovered)omitted.append(node('p','История восстановлена после отбора — '+w.recovered+'. Состав выборки сохранён.','m-note'));
+      parts.push(omitted);
+    }
+    const grid=node('div',null,'m-grid');
+    const signals=card('Результаты кругов'), causes=card('Разбор причин');
+    const value=x=>n?count(x):'—';
+    signals.append(metrics([['Сигналы уточнений',value(w.clarifications)],['Сигналы переделок',value(w.rework)],
+      ['Круги с данными о токенах',n?w.token_coverage+' из '+n:'—'],['Учтено токенов',w.token_coverage?count(w.tokens):'—']]));
+    signals.append(node('p',n?'Сигналы определяются по переписке. Причины учитываются отдельно.':'Пока нет закрытых кругов с проверяемой историей.','m-note'));
+    const kinds=w.categories||{};
+    causes.append(metrics([['Неясный текст','clarification'],['Неверное понимание','rework'],['Плановые решения','planned'],
+      ['Изменения требований','change'],['Не определено','unknown']].map(([title,k])=>[title,w.classified?value(kinds[k]):'—'])));
+    if(!w.classified||w.disputed)causes.append(node('p',!w.classified?'В этом снимке нет классификации.':'Ожидают разбора — '+w.disputed,'m-note'));
+    grid.append(signals,causes);
+    if(index>0&&n&&windows[0].classified&&w.classified){
+      const comparison=card('Сравнение на один круг');
+      comparison.classList.add('m-results');
+      const fmt=pair=>[...new Set(pair.map(v=>v.toFixed(2).replace('.',',')))].join('–');
+      let uncertain=false;
+      for(const [title,key] of [['Уточнения','clarification'],['Переделки','rework']]){
+        const before=windows[0].ranges[key], current=w.ranges[key];
+        uncertain ||= (before[0]!==before[1]||current[0]!==current[1])&&Math.max(before[0],current[0])<=Math.min(before[1],current[1]);
+        comparison.append(metrics([[title,fmt(before)+' → '+fmt(current)]]));
+      }
+      comparison.append(node('p','Слева исходный замер, справа выбранный. Верхняя граница учитывает неопределённые случаи.','m-note'));
+      if(uncertain)comparison.append(node('p','Сначала разберите спорные случаи. Они могут изменить вывод.','risk'));
+      parts.push(comparison);
+    }
+    parts.push(grid);
+    area.replaceChildren(...parts);
+    lastMeasure=signature;
   }
   window.renderPlexus=data=>{
     if(!Array.isArray(data?.epics))return;
@@ -446,6 +713,7 @@ li:not(:last-child):before{top:31px;bottom:-16px}
     byId('stamp').textContent=window.PLEXUS||window.PLEXUS_MCP?'Снимок':'Обновлено '+new Date().toLocaleTimeString('ru-RU');
     byId('warnings').replaceChildren(...list(data.warnings).map(x=>node('p',x)));
     byId('project').textContent=data.project;
+    renderMeasures(data.measurements);
     const stages=data.epics.flatMap(e=>e.stages);
     byId('progress-text').textContent=stages.length?'Завершено этапов — '+stages.filter(s=>s.done).length+' из '+stages.length:'В дорожной карте пока нет этапов';
     renderRoadmap(data.epics);
@@ -468,18 +736,24 @@ li:not(:last-child):before{top:31px;bottom:-16px}
       b.setAttribute('aria-pressed',String(t===b));
       byId(b.getAttribute('aria-controls')).hidden=b!==t;
     }
+    if(/^https?:$/.test(location.protocol)&&!window.PLEXUS_MCP){
+      history.replaceState(null,'','#'+t.getAttribute('aria-controls'));
+    }
     scrollTo(0,0);
   };
+  const openTab=()=>[...tabs].find(b=>b.getAttribute('aria-controls')===location.hash.slice(1))?.click();
+  addEventListener('hashchange',openTab);
+  openTab();
   const filters=document.querySelectorAll('[data-filter]');
   for(const b of filters)b.onclick=()=>{
-    filter=b.dataset.filter;
+    pinned='';filter=b.dataset.filter;
     filters.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
     if(state){
       if(filter==='live') for(const e of state.epics) if(e.stages.some(live)) opened.add(e.id);
       renderRoadmap(state.epics);
     }
   };
-  for(const id of ['owner-filter','person-search']) byId(id).addEventListener('input',()=>{if(state) renderRoadmap(state.epics)});
+  for(const id of ['owner-filter','person-search']) byId(id).addEventListener('input',()=>{pinned='';if(state) renderRoadmap(state.epics)});
   async function refresh(){
     try{
       const response=await fetch('/api/state',{cache:'no-store'});

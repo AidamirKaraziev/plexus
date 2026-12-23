@@ -3,7 +3,6 @@ import argparse
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 import hashlib
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -144,8 +143,15 @@ def monitor(root, home, thread=None, *, circle=None, action=None, started=False,
     key = hashlib.sha256(os.fsencode(root)).hexdigest()
     directory = home / "plexus" / "e55" / key
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with (directory / "counter.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with (directory / "counter.lock").open("a+b") as lock:
+        # Closing the descriptor releases the lock on both platforms.
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
         windows = sample_dirs(directory)
         post = (directory / "pilot-started").exists() and bool(re.search(
             r"^- \[x\] S04 ", (root / PLAN).read_text(encoding="utf-8"), re.M | re.I))

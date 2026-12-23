@@ -4,21 +4,19 @@ description: Show the state of the project on one dense screen — what is in pr
 version: 1.5.0
 ---
 
+Перед записью файлов выполни правила из `<корень Плексуса>/lib/запись.md`. Для режимов чтения это не даёт права на запись.
+
 # Project status
 
 Корень Плексуса — `${CLAUDE_PLUGIN_ROOT}`; в Codex и OpenCode не раскрывается — бери путь из строки контекста «корень Плексуса: …», а если её нет — папку на два уровня выше этого SKILL.md.
 
 Budget for one call: **no more than 4k tokens**. That holds because the numbers
 are computed by scripts and the model only lays them out on screen. No file
-outside the list below is opened, except for the Codex usage command below.
+outside the list below is opened, except for the Codex usage instructions and command below.
 
 Speak Russian to the user throughout.
 
-В Codex для расхода текущей сессии, если задан CODEX_THREAD_ID, выполни
-`python3 "<корень Плексуса>/lib/codex_usage.py" "$CODEX_THREAD_ID" --brief`.
-Покажи общий расход с дочерними сессиями и разбивку по ролям. Кеш входит
-во вход. Если issues не пуст, пометь замер как неполный. Не складывай его
-с показаниями spend.py и не приписывай расход всей сессии отдельной задаче.
+В Codex получи и покажи расход по `<корень Плексуса>/lib/расход.md`.
 
 ## Read exactly this
 
@@ -36,7 +34,7 @@ Do **not** open epic sub-plans — `counters.py` already returned the next stage
 The one exception is `/plexus:status E01`: then read that single sub-plan and show all
 of its stages.
 
-No `.claude/plan/roadmap.md` — say one line about `/plexus:init` and stop.
+No `.claude/plan/roadmap.md` — report the missing plan and stop. Обычный вход через `/plexus:start` выполнит подготовку.
 
 ## How to render it
 
@@ -74,7 +72,7 @@ Screen rules:
 - `ЗНАНИЕ` is one line, folders and counts exactly as `vault.py` printed them.
   The guard refused — drop the block whole and say nothing about it, except a
   base that does not exist at all: that is one line under `ХВОСТЫ`,
-  «базы знаний нет — `/plexus:init`»;
+  «базы знаний нет»;
 - percentages and bars come from the scripts — never compute them yourself;
 - the branch lines are the `ПО ВЕТКАМ` block of `spend.py`, verbatim, under
   `ИТОГО`; `main` is the sessions before streams and the main-checkout work.

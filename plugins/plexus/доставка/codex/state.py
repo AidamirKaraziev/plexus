@@ -5,11 +5,12 @@ from decimal import Decimal
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 import tomllib
 
 HERE = Path(__file__).resolve().parent
-BASE = HERE.parents[1]
+BASE = HERE if getattr(sys, "frozen", False) else HERE.parents[1]
 VERSION = (BASE / "VERSION").read_text().strip()
 sys.path.insert(0, str(BASE / "lib"))
 from codex_usage import summarize
@@ -232,13 +233,16 @@ def snapshot(project, thread=None, *, include_measurements=True):
         if left == 0:
             warnings.append("Бюджет сессии исчерпан. Приостановите новые задания.")
     roadmap = epics(root)
-    book = Ownership(root)
-    labels = author_labels(book)
-    for epic in roadmap:
-        owner = book.get(epic["id"])
-        if login := labels.get(email(owner["author"])):
-            owner["nickname"] = login
-        epic["ownership"] = owner
+    if roadmap and shutil.which("git"):
+        book = Ownership(root)
+        labels = author_labels(book)
+        for epic in roadmap:
+            owner = book.get(epic["id"])
+            if login := labels.get(email(owner["author"])):
+                owner["nickname"] = login
+            epic["ownership"] = owner
+    elif roadmap:
+        warnings.append("Git недоступен. Авторы этапов не показаны.")
     return dict(measurements=pilot_view(root) if include_measurements else None,
                 project=root.name, version=VERSION, profile=config.get("profile","Без профиля"),
                 checks=results(root, thread) if usage else {}, pipeline=pipeline, epics=roadmap, agents=agents, usage=usage, warnings=warnings, budget=budget)

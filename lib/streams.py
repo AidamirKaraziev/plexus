@@ -22,7 +22,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from counters import EPIC, TODO, stages  # noqa: E402
+from counters import EPIC, TODO, epic_area, stages  # noqa: E402
 
 SECTIONS = {"## Сейчас": "Сейчас", "## Дальше": "Дальше"}
 ITEM = re.compile(r"^\s*-\s+\S")
@@ -96,7 +96,7 @@ def epics(repo: Path):
             continue
         eid = m.group(1)
         name = line.split("**")[1]
-        area = line.rsplit(" · ", 1)[1].strip() if " · " in line else ""
+        area = epic_area(line)
         mt = ТИП_ЭПИКА.search(line)
         own = mt.group(1) if mt else ""
         wt = dot / "worktrees" / eid
@@ -149,7 +149,7 @@ def render(items, project_type_set: bool = True) -> str:
         if flags:
             out.append("      " + " · ".join(flags))
     if items and not project_type_set:
-        out.append("тип проекта не задан → /plexus:init")
+        out.append("тип проекта не задан")
     out.extend(type_warn(items))
     return "\n".join(out)
 
@@ -161,7 +161,7 @@ def selftest() -> int:
 {ptype}---
 
 ## Сейчас
-- **E01 · Свой** — а · тип: новый · 0/1 · lib
+- **E01 · Свой** — а · тип: новый · 0/1 · lib · модуль: веб
 - **E02 · Проектный** — б · 0/1 · lib
 - **E03 · Кривой** — в · тип: хз · 0/1 · lib
 """
@@ -183,7 +183,7 @@ def selftest() -> int:
          and "тип проекта не задан" not in t),
         ("без типа при пустом проекте", "",
          lambda by, t: by["E02"]["тип"] == "" and "Проектный" in t and "тип: тип не задан" in t
-         and "тип проекта не задан → /plexus:init" in t),
+         and "тип проекта не задан" in t),
         ("неверное значение", "тип: перенос\n",
          lambda by, t: "⚠ E03" in t),
     ]
@@ -219,7 +219,7 @@ def main() -> int:
         return selftest()
     repo = Path(args.repo).resolve()
     if not (repo / ".claude" / "plan" / "roadmap.md").exists():
-        print("нет .claude/plan/roadmap.md — запусти /plexus:init")
+        print("нет .claude/plan/roadmap.md")
         return 1
     items = list(epics(repo))
     warn(items)

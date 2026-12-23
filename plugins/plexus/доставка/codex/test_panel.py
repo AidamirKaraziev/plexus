@@ -65,6 +65,14 @@ class PanelTests(unittest.TestCase):
             "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
         )
 
+    def test_imports_without_fcntl(self):
+        completed = subprocess.run(
+            [sys.executable, "-c", "import sys\nsys.modules['fcntl'] = None\n"
+             "import panel\nimport pilot\nimport pilot_report"],
+            cwd=HERE, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
     def assert_projected(self, data):
         self.assertEqual(data["project"], self.project.name)
         self.assertEqual(data["profile"], "balanced")

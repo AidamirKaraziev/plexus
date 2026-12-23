@@ -83,7 +83,7 @@ def template(src, choice, settings, root):
                             f"max_concurrent_threads_per_session = {settings['threads']}")
         if settings["mcp"]:
             # Project opt-in only. Reinstall after moving the plugin.
-            args = [str(HERE/"panel.py"),str(root),"--mcp"]
+            args = [str(HERE/"panel_install.py"),str(root),"--mcp"]
             text += "\n[mcp_servers.plexus_panel]\ncommand = "+json.dumps(sys.executable,ensure_ascii=False)
             text += "\nargs = "+json.dumps(args,ensure_ascii=False)+"\n"
     tomllib.loads(text)
@@ -193,5 +193,9 @@ if __name__ == '__main__':
                 overrides=read_object(args.overrides) if args.overrides else None,
                 budget=args.budget,catalog=discover(args.cli) if live else None,
                 accept=args.accept_fallback,mcp=args.mcp,preview=args.preview)
+        if not args.check and not args.preview and (live or (HERE.parents[1] / "templates/settings.json").is_file()):
+            from panel_install import ensure
+            if binary := ensure():
+                print(f"Панель {VERSION} — {binary}")
     except (OSError,ValueError) as err:
         parser.error(str(err))

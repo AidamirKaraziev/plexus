@@ -1,6 +1,5 @@
 """Render and explicitly publish aggregate Codex language-pilot results."""
 from contextlib import contextmanager
-import fcntl
 import hashlib
 import hmac
 import math
@@ -130,6 +129,9 @@ def publish(root: Path, report: str, approval: str) -> Path:
     if not hmac.compare_digest(fingerprint(report), approval):
         raise ValueError("Не совпадает код предварительного просмотра")
     validate_report(report)
+    if os.name == "nt":
+        raise ValueError("Для безопасной публикации отчёта нужен Linux или macOS.")
+    import fcntl
     root = root.resolve(strict=True)
     name = f"{TITLE}.md"
     content = report.encode("utf-8")

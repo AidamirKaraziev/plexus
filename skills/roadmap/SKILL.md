@@ -4,6 +4,8 @@ description: Plan and decompose work in .claude/plan — create the project plan
 version: 1.5.0
 ---
 
+Перед записью файлов выполни правила из `<корень Плексуса>/lib/запись.md`. Для режимов чтения это не даёт права на запись.
+
 # The plan: epics and stages
 
 Корень Плексуса — `${CLAUDE_PLUGIN_ROOT}`; в Codex и OpenCode не раскрывается — бери путь из строки контекста «корень Плексуса: …», а если её нет — папку на два уровня выше этого SKILL.md.
@@ -27,6 +29,10 @@ duplicate sub-plan text there.
 Speak Russian to the user throughout. The plan files are written in Russian.
 
 ## How to answer
+
+При вызове из start или init верни результат вызывающему сценарию без
+отдельного финального экрана. Утверждение плана остаётся обязательным.
+Следующий формат используется при самостоятельном вызове.
 
 Three blocks, in this order; an empty one is skipped. No prose paragraphs, no
 preamble, no summing up afterwards. The headers stay Russian.
@@ -57,7 +63,9 @@ question, and read nothing until the answer arrives.
 | `/plexus:roadmap sync` | reconcile the plan with reality |
 | `/plexus:roadmap move` | reorder priorities |
 
-No `.claude/plan/roadmap.md` — mention `/plexus:init` and stop.
+Если .claude/plan/roadmap.md отсутствует, сам выполни `/plexus:init`.
+При отказе или ошибке остановись. Для new созданный план уже результат,
+повторно его не создавай. При вызове из start верни управление ему.
 
 ## Автор эпика
 
@@ -103,18 +111,25 @@ Write `.claude/plan/E01-<name>.md` in the format below.
 and the ` · n/m · ` counter on the same line; a wrapped line silently stops being
 recounted. Shorten the description rather than wrapping it.
 
+### Формат эпика
+
+Заголовки секций — `## Сейчас`, `## Дальше`, `## Потом`.
+Начальная строка до нарезки — `- **E01 · Имя** — описание · 0/0 · docs`.
+После нарезки запусти `python3 "${CLAUDE_PLUGIN_ROOT}/lib/counters.py"`.
+Правила ID и необязательного модуля см. в разделе «Автор эпика».
+
 ### Тип эпика
 
 Тип проекта — строка `тип: <значение>` в шапке `.claude/plan/roadmap.md`
 рядом с `проект:` (её ставит `/plexus:init`). Значения одним словом:
 `перенос`, `новый`, `развитие`, `рефакторинг`.
 
-При заведении эпика (в `new` и при добавлении нового) спроси тип через
+При init наследуй тип проекта. В `new` и при добавлении нового эпика спроси тип через
 `AskUserQuestion`; первый вариант — «как у проекта», дальше остальные значения.
 - «как у проекта» — в строку эпика ничего не дописывай;
 - другой тип — допиши `· тип: <значение>` **перед** `· n/m · <области>`:
-  `counters.py` ищет ` · n/m · `, последний кусок строки — область, порядок важен.
-- у проекта нет `тип:` — подскажи `/plexus:init`, но эпик заведи всё равно.
+  `counters.py` ищет ` · n/m · `, за счётчиком идёт область, порядок важен.
+- у проекта нет `тип:` — используй раздел «Повторный запуск» из skills/init/SKILL.md, не блокируя создание эпика.
 
 Строка эпика в `roadmap.md`:
 
@@ -169,7 +184,7 @@ which one leaves.
 
 ## Never
 
-- Never commit.
+- Never commit within roadmap. При входе через start локальный коммит подготовки выполняет вызывающий сценарий после возврата.
 - Never write rationale or decision history into the plan — only a `[[note]]`
   link. The why belongs in the knowledge vault: that is `/plexus:note`.
 - Never read project code to "clarify" the plan.

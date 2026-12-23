@@ -65,6 +65,14 @@ class PanelTests(unittest.TestCase):
             "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
         )
 
+    def test_imports_without_fcntl(self):
+        completed = subprocess.run(
+            [sys.executable, "-c", "import sys\nsys.modules['fcntl'] = None\n"
+             "import panel\nimport pilot\nimport pilot_report"],
+            cwd=HERE, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
     def assert_projected(self, data):
         self.assertEqual(data["project"], self.project.name)
         self.assertEqual(data["profile"], "balanced")
@@ -89,6 +97,47 @@ class PanelTests(unittest.TestCase):
         for private in (str(self.base), self.thread, "TRANSCRIPT_SECRET", "CONFIG_SECRET",
                         "ROLE_SECRET", "PRIVATE_STAGE_NOTE"):
             self.assertNotIn(private, output)
+
+    def test_stage_criterion_and_dependencies(self):
+        self.write(".claude/plan/E49-49.md", """
+     готово, когда: PRIVATE_BEFORE_STAGE
+- [x] S01 Первый · lib · PRIVATE_INLINE_NOTE
+     готово, когда: тесты проходят
+     на обеих системах
+     Заметка: PRIVATE_AFTER_CRITERION
+- [ ] S02 ~~Снятый~~
+     готово, когда: PRIVATE_REMOVED_STAGE
+     Блокер: PRIVATE_REMOVED_BLOCKER
+- [ ] T4 Задача вне этапов
+     готово, когда: PRIVATE_NON_STAGE
+- [ ] S03 Доставка · после S01, S02 и E33-S02 · PRIVATE_DEP_NOTE
+     Готово, когда пакет опубликован
+- [ ] S04 Без метаданных
+## Заметки
+     готово, когда: PRIVATE_OUTSIDE_STAGE
+""")
+        stages = snapshot(self.project)["epics"][0]["stages"]
+        self.assertEqual(stages, [
+            {"id": "E49-S01", "title": "Первый", "done": True,
+             "criterion": "тесты проходят на обеих системах"},
+            {"id": "E49-S03", "title": "Доставка", "done": False,
+             "after": ["E49-S01", "E49-S02", "E33-S02"], "criterion": "пакет опубликован"},
+            {"id": "E49-S04", "title": "Без метаданных", "done": False},
+        ])
+
+    def test_github_login_by_local_alias_only(self):
+        def git(*args):
+            subprocess.run(["git", "-C", str(self.project), *args], check=True, capture_output=True)
+        git("init", "-q")
+        git("config", "user.name", "Same Name")
+        git("config", "user.email", "old@example.test")
+        git("add", ".claude/plan")
+        git("commit", "-qm", "Initial plan")
+        git("config", "user.email", "now@example.test")
+        git("config", "--add", "plexus.identityAlias", "now@example.test 123+CaseName@users.noreply.github.com")
+        self.assertNotIn("nickname", snapshot(self.project)["epics"][0]["ownership"])
+        git("config", "--add", "plexus.identityAlias", "now@example.test old@example.test")
+        self.assertEqual(snapshot(self.project)["epics"][0]["ownership"]["nickname"], "CaseName")
 
     def test_epic_author_from_git(self):
         def git(*args):

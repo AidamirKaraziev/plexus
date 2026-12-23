@@ -4,6 +4,8 @@ description: Record one decision, one solved bug, one dead end or one reusable p
 version: 3.0.0
 ---
 
+Перед записью файлов выполни правила из `<корень Плексуса>/lib/запись.md`. Для режимов чтения это не даёт права на запись.
+
 # One note into the knowledge base
 
 Корень Плексуса — `${CLAUDE_PLUGIN_ROOT}`; в Codex и OpenCode не раскрывается — бери путь из строки контекста «корень Плексуса: …», а если её нет — папку на два уровня выше этого SKILL.md.

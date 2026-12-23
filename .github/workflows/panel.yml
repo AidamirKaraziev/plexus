@@ -1,0 +1,93 @@
+name: Plexus Panel
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths: ['доставка/codex/**', 'lib/**', 'VERSION', '.github/workflows/panel.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: Windows-x64
+            file: dist/Plexus.exe
+          - os: macos-15
+            target: macOS-arm64
+            file: dist/Plexus.app/Contents/MacOS/Plexus
+          - os: ubuntu-22.04
+            target: Linux-x64
+            file: dist/Plexus
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pyinstaller==6.19.0
+      - run: python доставка/codex/build_panel.py
+      - name: Check packaged panel and project data
+        shell: bash
+        run: |
+          python -c "import subprocess; subprocess.run(['${{ matrix.file }}', '--smoke-test'], check=True, timeout=60)"
+      - if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/Plexus.app Plexus-macOS.zip
+      - if: runner.os == 'Linux'
+        run: tar -czf Plexus-Linux.tar.gz -C dist Plexus
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Plexus-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            dist/Plexus.exe
+            Plexus-macOS.zip
+            Plexus-Linux.tar.gz
+      - name: Build and verify the auto-installed executable
+        shell: bash
+        run: |
+          python доставка/codex/build_panel.py --portable
+          suffix=""
+          if [[ "$RUNNER_OS" == Windows ]]; then suffix=.exe; fi
+          file="dist/PlexusPanel-${{ matrix.target }}$suffix"
+          mv "dist/PlexusPanel$suffix" "$file"
+          mkdir "Тест панели"
+          "$file" "Тест панели" --export result.html
+          grep -q 'window.PLEXUS=' result.html
+      - uses: actions/upload-artifact@v6
+        with:
+          name: auto-${{ matrix.target }}
+          path: dist/PlexusPanel-*
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v') && !github.event.repository.private
+    needs: panel
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: auto-*
+          merge-multiple: true
+          path: assets
+      - name: Publish only verified binaries for the tagged version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+          test "$(ls assets | wc -l)" = 3
+          gh release create "$GITHUB_REF_NAME" assets/PlexusPanel-* --verify-tag \
+            --title "Плексус $(cat VERSION)" --notes-file <(awk '/^## / {if (++n == 2) exit; next} n == 1' CHANGELOG.md)

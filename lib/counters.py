@@ -17,6 +17,14 @@ DONE = re.compile(r"^\s*-\s*\[x\]", re.I)
 TODO = re.compile(r"^\s*-\s*\[ \]")
 
 
+def epic_area(line: str) -> str:
+    """Область эпика перед необязательным полем модуля."""
+    for part in reversed(line.split(" · ")[1:]):
+        if re.fullmatch(r"[a-z]+(?:\+[a-z]+)*", part.strip()):
+            return part.strip()
+    return ""
+
+
 def stages(path: Path):
     done, todo, nxt = 0, 0, None
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -57,7 +65,7 @@ def main() -> int:
     plan = Path(args.repo).resolve() / ".claude" / "plan"
     roadmap = plan / "roadmap.md"
     if not roadmap.exists():
-        print("нет .claude/plan/roadmap.md — запусти /plexus:init")
+        print("нет .claude/plan/roadmap.md")
         return 1
 
     out, changed, closed = [], False, False
