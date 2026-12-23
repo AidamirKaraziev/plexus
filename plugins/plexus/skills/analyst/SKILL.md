@@ -15,6 +15,7 @@ version: 1.1.0
 Speak Russian to the user throughout.
 
 Корень Плексуса — `${CLAUDE_PLUGIN_ROOT}`; в Codex и OpenCode не раскрывается — бери путь из строки контекста «корень Плексуса: …», а если её нет — папку на два уровня выше этого SKILL.md.
+Для команд ниже в Codex и OpenCode подставь определённый абсолютный корень вместо `${CLAUDE_PLUGIN_ROOT}`. В PowerShell перед путём к `python.cmd` ставь оператор вызова `&`.
 
 Если проект Codex подключён к именованным ролям Плексуса, следуй AGENTS.md.
 Если в Codex выбраны роли и правила не загружены, прочти `<корень Плексуса>/lib/оркестрация.md`.
@@ -37,7 +38,7 @@ Speak Russian to the user throughout.
 ## 2. Свод
 
 ```
-cd "${CLAUDE_PLUGIN_ROOT}/lib" && python3 аналитика.py --свод
+cd "${CLAUDE_PLUGIN_ROOT}/lib" && "${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/аналитика.py" --свод
 ```
 
 Последняя строка вывода — честный размер выжимки в токенах, запомнить

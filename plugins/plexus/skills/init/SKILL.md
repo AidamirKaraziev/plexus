@@ -9,6 +9,7 @@ version: 1.3.0
 # Заводим проект
 
 Корень Плексуса — `${CLAUDE_PLUGIN_ROOT}`; в Codex и OpenCode не раскрывается — бери путь из строки контекста «корень Плексуса: …», а если её нет — папку на два уровня выше этого SKILL.md.
+Для команд ниже в Codex и OpenCode подставь определённый абсолютный корень вместо `${CLAUDE_PLUGIN_ROOT}`. В PowerShell перед путём к `python.cmd` ставь оператор вызова `&`.
 В OpenCode установка — `opencode plugin add github:<репозиторий из README>` (#main / #beta).
 
 Инициализация при первом входе и восстановление недостающих частей проекта.
@@ -29,7 +30,7 @@ version: 1.3.0
 
 ```
 git rev-parse --show-toplevel
-python3 ${CLAUDE_PLUGIN_ROOT}/lib/vault.py --check
+"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/vault.py" --check
 ls .claude/plan/roadmap.md
 ls .git/hooks/post-commit
 git check-attr merge .claude/ledger.jsonl <vault>/проект.md
@@ -158,7 +159,7 @@ done
 имена в обратных кавычках из шаблона, включая завершающий слеш.
 
 ```
-python3 ${CLAUDE_PLUGIN_ROOT}/lib/vault.py
+"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/vault.py"
 ```
 
 Сторож должен ответить путём и списком папок. Ответил отказом — чинить сразу,

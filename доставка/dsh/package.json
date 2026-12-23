@@ -13,7 +13,9 @@
     "index.js",
     "cordis.patch.yml",
     "README.md",
-    "skills"
+    "skills",
+    "lib",
+    "VERSION"
   ],
   "scripts": {
     "test": "node --test test-provider.mjs && node check-patch.mjs"

@@ -9,6 +9,7 @@ version: 1.5.0
 # The plan: epics and stages
 
 Корень Плексуса — `${CLAUDE_PLUGIN_ROOT}`; в Codex и OpenCode не раскрывается — бери путь из строки контекста «корень Плексуса: …», а если её нет — папку на два уровня выше этого SKILL.md.
+Для команд ниже в Codex и OpenCode подставь определённый абсолютный корень вместо `${CLAUDE_PLUGIN_ROOT}`. В PowerShell перед путём к `python.cmd` ставь оператор вызова `&`.
 Язык — по `${CLAUDE_PLUGIN_ROOT}/lib/язык/правила.md`: этапы, «готово, когда» и вопросы человеку — полный уровень, остальное — облегчённый.
 
 
@@ -77,7 +78,7 @@ question, and read nothing until the answer arrives.
 
 ## `/plexus:roadmap new` — the plan from scratch
 
-1. Source. Ask the guard — `python3 ${CLAUDE_PLUGIN_ROOT}/lib/vault.py`. It returned
+1. Source. Ask the guard — `"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/vault.py"`. It returned
    a vault, read **only** `проект.md` from it. It refused, run a conversation
    instead: ask what the next release must achieve and what stands in the way.
 2. Collect epics. An epic is an outcome for the person using the product, not a
@@ -115,7 +116,7 @@ recounted. Shorten the description rather than wrapping it.
 
 Заголовки секций — `## Сейчас`, `## Дальше`, `## Потом`.
 Начальная строка до нарезки — `- **E01 · Имя** — описание · 0/0 · docs`.
-После нарезки запусти `python3 "${CLAUDE_PLUGIN_ROOT}/lib/counters.py"`.
+После нарезки запусти `"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/counters.py"`.
 Правила ID и необязательного модуля см. в разделе «Автор эпика».
 
 ### Тип эпика

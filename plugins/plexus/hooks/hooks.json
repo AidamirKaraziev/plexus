@@ -5,18 +5,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/свежая_версия.py\" --hook",
-            "timeout": 5
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd\" \"${CLAUDE_PLUGIN_ROOT}/lib/свежая_версия.py\" --hook",
+            "timeout": 180
           },
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/корень.py\"",
-            "timeout": 5
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd\" \"${CLAUDE_PLUGIN_ROOT}/lib/корень.py\"",
+            "timeout": 180
           },
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/язык.py\" --кратко",
-            "timeout": 5
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd\" \"${CLAUDE_PLUGIN_ROOT}/lib/язык.py\" --кратко",
+            "timeout": 180
           }
         ]
       }

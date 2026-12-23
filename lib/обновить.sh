@@ -3,6 +3,7 @@
 # в каждой области (user, project). Печатает одну итоговую строку.
 # Имена переменных латиницей: кириллица в bash-переменных не работает.
 set -u
+launcher="$(dirname "$0")/python.cmd"
 
 # Разбор claude plugin list --json (stdin).
 #   rows — установки Плексуса, которые можно обновить: "<id>|<область>|<версия>|<projectPath>";
@@ -11,7 +12,7 @@ set -u
 #          (папка внутри projectPath); из них включённые, если такие есть.
 #          Версии сравниваются по semver: X.Y.Z-beta.N < X.Y.Z.
 parse() {
-  python3 -c '
+  sh "$launcher" -c '
 import json,sys,os
 mode=sys.argv[1]; cwd=os.getcwd()
 def key(v):
@@ -36,7 +37,7 @@ else:
 plist() { claude plugin list --json 2>/dev/null; }
 
 markets() {
-  claude plugin marketplace list --json 2>/dev/null | python3 -c '
+  claude plugin marketplace list --json 2>/dev/null | sh "$launcher" -c '
 import json,sys
 for m in json.load(sys.stdin):
     if m["name"] in ("plexus","plexus-beta"):

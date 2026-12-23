@@ -95,6 +95,13 @@ function собратьDsh() {
     filter: (путь) => !МУСОР.has(путь.split('/').pop()),
   })
 
+  for (const name of ['lib', 'VERSION']) {
+    cpSync(join(КОРЕНЬ, name), join(СБОРКА, name), {
+      recursive: true,
+      filter: path => !МУСОР.has(path.split(/[\\/]/).pop()) && !path.endsWith('.pyc'),
+    })
+  }
+
   // 5. cordis.patch.yml: строка провайдера + пресет на каждого работника из agents/
   const шаблон = readFileSync(join(ИСХОДНИК, 'пресет.yml'), 'utf8')
   const пресеты = РАБОТНИКИ.map(([имя, порядок]) => {

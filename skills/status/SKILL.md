@@ -9,6 +9,7 @@ version: 1.5.0
 # Project status
 
 Корень Плексуса — `${CLAUDE_PLUGIN_ROOT}`; в Codex и OpenCode не раскрывается — бери путь из строки контекста «корень Плексуса: …», а если её нет — папку на два уровня выше этого SKILL.md.
+Для команд ниже в Codex и OpenCode подставь определённый абсолютный корень вместо `${CLAUDE_PLUGIN_ROOT}`. В PowerShell перед путём к `python.cmd` ставь оператор вызова `&`.
 
 Budget for one call: **no more than 4k tokens**. That holds because the numbers
 are computed by scripts and the model only lays them out on screen. No file
@@ -21,10 +22,10 @@ Speak Russian to the user throughout.
 ## Read exactly this
 
 ```
-python3 ${CLAUDE_PLUGIN_ROOT}/lib/counters.py          # recount n/m in roadmap
-python3 ${CLAUDE_PLUGIN_ROOT}/lib/streams.py           # epics Сейчас/Дальше + next stage, worktree, inbox
-python3 ${CLAUDE_PLUGIN_ROOT}/lib/spend.py             # spend per area and per stage branch
-python3 ${CLAUDE_PLUGIN_ROOT}/lib/vault.py             # knowledge base: folders + counts
+"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/counters.py"          # recount n/m in roadmap
+"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/streams.py"           # epics Сейчас/Дальше + next stage, worktree, inbox
+"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/spend.py"             # spend per area and per stage branch
+"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/vault.py"             # knowledge base: folders + counts
 cat .claude/plan/roadmap.md
 git status --short | head -5
 tail -3 .claude/ledger.jsonl
