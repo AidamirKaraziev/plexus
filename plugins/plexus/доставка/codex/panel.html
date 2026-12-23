@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plexus — план</title>
+<style>
+:root{color-scheme:dark;--bg:#1c1c1c;--fg:#ededed;--dim:#aaa;--line:#393939;--hover:#292929;--ok:#82ca94;--busy:#efba63;--bad:#ff927e;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#fff;--fg:#1f1f1f;--dim:#616161;--line:#dedede;--hover:#f4f4f4;--ok:#22864b;--busy:#946000;--bad:#ba3926}}
+*{box-sizing:border-box}
+body{margin:auto;max-width:860px;background:var(--bg);color:var(--fg);padding:0 clamp(12px,3vw,26px) 40px;overflow-wrap:anywhere}
+button,summary{font:inherit;color:inherit;cursor:pointer;background:none;border:0;text-align:left;padding:0;border-radius:6px;list-style:none}
+summary::-webkit-details-marker{display:none}
+button:hover,summary:hover{background:var(--hover)}
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+[hidden]{display:none!important}
+header{position:sticky;top:0;background:var(--bg);z-index:3}
+.bar,nav,.line,.row,.filters,.stats{display:flex;align-items:center;gap:10px}
+.bar{height:48px}.bar strong{font-size:16px}.bar h1{font-size:13px;font-weight:400;color:var(--dim);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stamp,.end{margin-left:auto;white-space:nowrap}
+small,.muted,#stamp,.sub{font-size:12px;color:var(--dim)}
+nav{gap:20px;border-bottom:1px solid var(--line)}
+nav button{padding:7px 1px 9px;border-radius:0;color:var(--dim);border-bottom:2px solid transparent}
+nav [aria-pressed=true]{color:var(--fg);font-weight:600;border-color:currentColor}
+nav button:last-child{margin-left:auto}
+h2{font-size:17px;margin:17px 0 10px}p{margin:5px 0}
+.filters{flex-wrap:wrap;gap:4px;padding:12px 0 6px}
+.filters button{font-size:12px;padding:4px 7px;color:var(--dim)}
+.filters [aria-pressed=true]{background:var(--hover);color:var(--fg)}
+.filters button:last-child{margin-left:auto}
+.people{padding:4px 0 12px;gap:6px}
+.people select,.people input{font:inherit;font-size:12px;min-width:0;padding:6px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px}
+.people input{flex:1 1 115px}
+button:disabled{cursor:default}
+button:disabled:hover{background:none}
+.stats button{border-radius:0}
+.stats button:focus-visible{border-radius:5px}
+.desc{color:var(--dim);margin:0 0 12px;font-size:13px}
+progress{display:block;width:100%;height:5px;border:none;border-radius:8px;overflow:hidden;margin:2px 0 14px;accent-color:var(--fg)}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--fg)}
+.stats{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:0;margin-bottom:12px}
+.stats>*{min-width:0;padding:2px 8px;border-left:1px solid var(--line)}
+.stats>:first-child{border:0;padding-left:0}
+.stats b{display:block;font-size:clamp(15px,3.8vw,20px);letter-spacing:-.4px}
+ol{list-style:none;margin:0;padding:0}
+li{position:relative;padding:0 0 13px 30px}
+li:not(:last-child):before{content:"";position:absolute;left:9px;top:20px;bottom:-4px;border-left:1px solid #676767}
+.dot{position:absolute;top:4px;left:1px;width:17px;height:17px;display:grid;place-items:center;border:1.5px solid var(--dim);border-radius:50%;font:bold 12px/1 system-ui;background:var(--bg)}
+.done{color:var(--bg);background:var(--ok);border-color:var(--ok)}
+.live{color:var(--busy);border-color:currentColor}
+.live:before{content:"";background:currentColor;width:7px;height:7px;border-radius:50%}
+.block{color:var(--bad);border-color:currentColor;border-radius:5px}
+@media(prefers-reduced-motion:no-preference){
+ .live{animation:pulse 2.2s ease-out infinite}
+ .arrived{animation:check .35s ease-out}
+ @keyframes pulse{0%{box-shadow:0 0 0 0 #eeb55660}80%,100%{box-shadow:0 0 0 6px transparent}}
+ @keyframes check{50%{transform:scale(1.22)}}
+}
+.row,.line{justify-content:space-between}
+.task,.agent,.alert{width:100%;padding:3px 4px}
+.task strong{flex:1}.task small,.agent b:last-child{white-space:nowrap}
+.agent{display:block;margin:4px 0;padding:5px 6px}
+.agent small{display:block}.agent .row{align-items:baseline}
+.tree{margin:6px 0 0 8px;border-left:1px solid #666;padding-left:12px}
+.tree .agent{position:relative}
+.tree .agent:before{content:"";position:absolute;left:-13px;top:15px;width:11px;border-top:1px solid #666}
+.alert,#warnings:not(:empty){border:1px solid var(--line);border-radius:9px;padding:10px;margin:10px 0}
+.alert:before{content:"⚠";color:var(--bad);margin-right:8px}
+.spend{color:var(--dim);font-size:12px;display:block;padding:2px 4px;cursor:help}
+dl{margin:0 0 12px}dt,dd{margin:0}dd{text-align:right}dl .row{padding:9px 0;border-bottom:1px solid var(--line)}
+dialog{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(420px,94vw);overflow-wrap:anywhere}
+dialog::backdrop{background:#0007}dialog button{padding:5px 10px;background:var(--hover)}
+dialog h2{margin:0}
+#tips{position:fixed;z-index:5;pointer-events:none;background:var(--hover);border:1px solid var(--line);color:var(--fg);padding:10px 12px;border-radius:8px;font-size:12px;white-space:pre-line;box-shadow:0 6px 24px #0003;max-width:92vw}
+@media(max-width:440px){nav{gap:12px;font-size:13px}.filters button{padding:4px}.bar h1{max-width:25vw}.stats>*{padding-inline:6px}.row{gap:6px}li{padding-left:23px}.tree{margin-left:3px}.task strong{font-size:13px}}
+
+:root{--surface:#262626;--edge:#424242;--focus:#2c3033}
+@media(prefers-color-scheme:light){:root{--surface:#f7f7f7;--edge:#d6d6d6;--focus:#eef3f6}}
+.tile,.context,.load{display:block;background:var(--surface);border:1px solid var(--edge);border-radius:11px;padding:11px 12px}
+.tile[data-status=live]{background:var(--focus);border-color:color-mix(in srgb,var(--fg) 43%,var(--edge));box-shadow:inset 3px 0 var(--busy)}
+.tile[data-status=block]{border-color:var(--bad)}
+.tile[data-status=live] .task small:first-of-type,.risk{color:var(--busy)}
+.tile[data-status=block] small,.danger{color:var(--bad)}
+.good{color:var(--ok)}
+.tile[data-status=wait]{background:transparent}
+.tile .tree{margin:8px 0 0 10px}
+li{padding-bottom:12px;padding-left:34px}
+.dot{top:15px}
+li:not(:last-child):before{top:31px;bottom:-16px}
+#health{padding:10px 0 5px;font-weight:600}
+#health small{font-weight:400}
+.context{margin:8px 0;width:100%;font-size:13px}
+.context .row,.load .row,#health{flex-wrap:wrap;gap:4px 10px}
+.context progress,.load progress{margin:7px 0 0;height:4px}
+.context.risk progress::-webkit-progress-value{background:var(--busy)}
+.context.danger progress::-webkit-progress-value{background:var(--bad)}
+.load{margin:10px 0}
+.load progress{margin-bottom:10px}
+.load progress:last-child{margin-bottom:0}
+.checks{margin-top:7px;padding-top:7px;border-top:1px solid var(--edge);display:flex;flex-wrap:wrap;gap:4px 12px}
+.checks button{font-size:12px;padding:3px}
+.task{align-items:baseline}
+.agent .sub{display:block;margin-top:3px}
+.task:disabled{opacity:1}
+@media(max-width:440px){li{padding-left:26px}.tile{padding:8px}.task small{font-size:11px}.agent .row{flex-wrap:wrap}.tile .tree{padding-left:8px;margin-left:6px}}
+
+:root{--accent:#a4bcff;--paper:#252628;--track:#414448;--mint:#78d5b4}
+@media(prefers-color-scheme:light){:root{--accent:#3159ae;--paper:#fff;--track:#e5e9ef;--mint:#16765a;--bg:#f6f7f9;--line:#dde1e7;--dim:#606a78}}
+#roadmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;margin-top:10px;align-items:start}
+#roadmap details,#step-view{border-radius:15px;border:1px solid var(--line);background:var(--paper);min-width:0}
+#roadmap details[open]{grid-column:1/-1}
+#roadmap summary{display:block;padding:15px 16px;border-radius:14px}
+#roadmap summary:hover{background:color-mix(in srgb,var(--accent) 5%,var(--paper))}
+#roadmap details[open] summary{border-radius:14px 14px 0 0}
+#roadmap details[open]{padding:0 16px 8px}
+#roadmap details[open] summary{margin:0 -16px 12px;border-bottom:1px solid var(--line)}
+.eyebrow,.person,.completion,.step-footer,.next-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.epic-code{font:500 12px ui-monospace,monospace;color:var(--dim);letter-spacing:.02em}
+.status{margin-left:auto;font-size:12px;font-weight:550;color:var(--dim)}
+.status.active{color:var(--accent)}.status.finished{color:var(--mint)}.status.blocked{color:var(--bad)}
+.headline{display:block;font-size:16px;line-height:1.32;letter-spacing:-.25px;margin:9px 0 10px;font-weight:630}
+.person{font-size:12px;font-weight:550;color:var(--accent);gap:6px;min-width:0}
+.avatar{display:grid;place-items:center;font-size:10px;font-weight:650;width:23px;height:23px;border-radius:50%;background:color-mix(in srgb,var(--accent) 13%,var(--paper))}
+.completion{margin-top:12px;gap:11px;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.completion progress{flex:1;min-width:55px;margin:0;height:5px;accent-color:var(--mint)}
+.completion progress::-webkit-progress-bar{background:var(--track)}
+.completion progress::-webkit-progress-value{background:var(--mint);border-radius:5px}
+.next-line{flex-wrap:nowrap;align-items:baseline;color:var(--fg);font-size:13px;border-top:1px solid var(--line);margin-top:12px;padding-top:11px}
+.next-line:after{content:"＋";margin-left:auto;color:var(--dim)}
+details[open] .next-line:after{content:"−"}
+.next-line .epic-code{color:var(--accent);white-space:nowrap}
+#step-view{padding:16px 17px;margin:8px 0 16px;border-top:3px solid var(--accent);scroll-margin-top:106px}
+#step-view h2{margin:12px 0 4px;font-size:21px;letter-spacing:-.45px;line-height:1.22}
+#step-view .kicker{color:var(--accent);font-weight:600;font-size:12px}
+.criteria{padding-top:10px;margin:12px 0 0;border-top:1px solid var(--line);font-size:13px}
+.excerpt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.read-more{display:block;color:var(--accent);font-size:12px;padding:4px 0}
+.criteria b{display:block;font-size:12px;color:var(--dim);margin-bottom:3px}
+.step-footer{justify-content:space-between;margin-top:14px}
+.step-action{font-size:12px;color:var(--accent);font-weight:550;padding:6px 8px;background:color-mix(in srgb,var(--accent) 9%,var(--paper));border-radius:7px}
+.step-action:hover{background:color-mix(in srgb,var(--accent) 16%,var(--paper))}
+#roadmap details{scroll-margin-top:105px}
+#roadmap .tile{scroll-margin-top:110px}
+#roadmap .tile[data-status=wait]{border-color:var(--line)}
+#roadmap .dot{background:var(--paper)}
+#roadmap .dot.done{color:var(--mint)}
+.plan-heading{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:12px 0 0}
+.plan-heading h2{margin:0}
+#roadmap .tile .step-action{margin-top:9px}
+@media(max-width:400px){.filters button:last-child{margin-left:0}#roadmap summary{padding:13px}#step-view{padding:14px}.task{flex-wrap:wrap}.task strong{min-width:115px}}
+nav{overflow-x:auto;white-space:nowrap}
+nav [aria-pressed=true]{color:var(--accent)}
+#measurements{padding-top:14px;scroll-margin-top:200px}
+#measurements h2{margin:0;font-size:20px;letter-spacing:-.45px}
+#measurements h3{margin:0 0 10px;font-size:15px}
+#measurements .row{gap:10px}
+#measurements .m-head{flex-wrap:wrap;margin-bottom:14px}
+.m-head select{border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;padding:7px;font:inherit;font-size:13px;max-width:100%}
+.m-card{border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:clamp(14px,3vw,21px);min-width:0}
+.m-hero{background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 10%,var(--paper)),var(--paper) 85%)}
+.m-badge{color:var(--accent);font-size:12px;font-weight:600;letter-spacing:.03em}
+.m-count{font-size:clamp(40px,7vw,54px);line-height:1.2;font-weight:650;letter-spacing:-2px;margin:9px 0}
+.m-count span{font-size:22px;letter-spacing:-.6px;color:var(--dim);font-weight:500}
+.m-track{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:14px 0 12px}
+.m-track i{height:12px;border-radius:4px;background:var(--track)}
+.m-track .filled{background:var(--mint)}
+.m-track .next{border:1.5px dashed var(--accent);background:transparent}
+.m-note{font-size:13px;line-height:1.5;margin:6px 0;color:var(--dim)}
+.m-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.m-facts b{display:block;font-size:20px;font-weight:600}
+.m-facts small{display:block}
+.m-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,302px),1fr));gap:12px;margin:12px 0}
+#measurements dl{margin:0;font-size:13px}
+#measurements dd{font-weight:600;white-space:nowrap}
+#measurements dl .row:last-child{border:0}
+#measurements details{margin-top:12px}
+#measurements summary{font-weight:550;font-size:13px;color:var(--accent);padding:6px 0}
+#measurements summary:before{content:"＋ ";font-weight:400}
+#measurements details[open] summary:before{content:"− "}
+#measurements .m-results{margin-top:12px}
+@media(max-width:355px){nav{gap:9px;font-size:12px}.m-facts small{font-size:11px}}
+</style>
+</head>
+<body>
+<header>
+<div class="bar">
+<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 15 11 5m3 0 5 12M6 17l11 2"/><circle cx="4" cy="17" r="2.6"/><circle cx="12" cy="4" r="2.6"/><circle cx="20" cy="19" r="2.6"/></svg>
+<strong>Plexus</strong><h1 id="project"></h1><span id="stamp"></span></div>
+<nav aria-label="Разделы панели">
+<button aria-controls="overview" aria-pressed="true">План</button>
+<button aria-controls="agents" aria-pressed="false">Агенты</button>
+<button aria-controls="cost" aria-pressed="false">Расход</button>
+<button aria-controls="measurements" aria-pressed="false">Замеры</button>
+<button aria-controls="settings" aria-pressed="false" aria-label="Настройки" title="Настройки">⚙</button>
+</nav></header>
+<main>
+<div class="row" id="health" role="status"></div><div id="warnings" role="status"></div>
+<section id="overview">
+<section id="step-view" hidden aria-label="Следующий шаг"></section>
+<div class="plan-heading"><h2>План проекта</h2><span class="sub" id="epic-count"></span><span id="release" class="end sub"></span></div>
+<div class="filters" aria-label="Фильтр эпиков">
+<button data-filter="all" aria-pressed="true">Все</button>
+<button data-filter="active" aria-pressed="false">Открытые</button>
+<button data-filter="done" aria-pressed="false">Завершённые</button>
+<button data-filter="live" aria-pressed="false">Только активные</button>
+</div>
+<div class="filters people" aria-label="Авторы">
+  <select id="owner-filter" aria-label="Фильтр авторов">
+    <option value="all">Вся команда</option>
+    <option value="mine">Мои</option>
+    <option value="unknown">Автор неизвестен</option>
+  </select>
+  <input id="person-search" type="search" placeholder="Ник, имя или почта" aria-label="Поиск автора по имени или почте">
+</div>
+
+<div id="roadmap"></div>
+<h2>Прогресс проекта</h2><p id="progress-text" class="sub">Ожидание данных</p>
+</section>
+<section id="agents" hidden><h2>Сессии задач</h2><div id="sessions"></div><h2>Настроенные роли</h2><div id="agent-list"></div></section>
+<section id="cost" hidden><h2>Задачи этого чата</h2><div id="scope"></div><h2>Весь чат с субагентами</h2><div id="token-details"></div><h2>Расход по ролям</h2><div id="role-usage"></div></section>
+<section id="measurements" hidden aria-label="Замеры Codex">
+<div class="row m-head"><h2>Замеры Codex</h2><select id="measure-window" aria-label="Выборка замера" hidden></select></div>
+<div id="measure-content"><p class="sub">Получаем данные замера…</p></div>
+<details><summary>Как засчитывается круг</summary>
+<p class="m-note">Начните работу через Plexus Start или Task и закройте круг через End. Просмотр панели и пауза не засчитываются.</p>
+<p class="m-note">Один круг учитывается один раз, даже при передаче в другой чат. Для зачёта нужна проверяемая история. Отсутствие данных о токенах не мешает зачёту.</p></details>
+</section>
+<section id="settings" hidden><h2>Настройки проекта</h2><div id="config"></div></section>
+</main>
+<dialog aria-labelledby="modal-title"><div class="row"><h2 id="modal-title"></h2><button id="close">Закрыть</button></div><div id="body"></div></dialog>
+<div id="tips" hidden></div>
+<script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const number = new Intl.NumberFormat('ru-RU');
+  const count = value => Number.isFinite(value) ? number.format(value) : '—';
+  const list = value => Array.isArray(value) ? value : [];
+  const node = (tag, text, cls) => {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  };
+  const metrics = (rows, message='Нет замеров') => {
+    const dl = node('dl');
+    if (!rows.length) return node('p',message,'sub');
+    for (const [label,value] of rows) {
+      const row = node('div',null,'row');
+      row.append(node('dt',label),node('dd',value ?? '—'));
+      dl.append(row);
+    }
+    return dl;
+  };
+  const cache = r => r?.input_tokens>0 && Number.isFinite(r.cached_input_tokens) && r.cached_input_tokens<=r.input_tokens
+    ? (100*r.cached_input_tokens/r.input_tokens).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%' : '—';
+  const elapsed = r => {
+    if (!Number.isFinite(r?.seconds)) return '—';
+    const n=Math.floor(r.seconds);
+    const pad=x=>String(x).padStart(2,'0');
+    return (n>=3600?Math.floor(n/3600)+':'+pad(Math.floor(n/60)%60):Math.floor(n/60))+':'+pad(n%60);
+  };
+  const total = r => (r?.partial && r.tokens!=null?'≥ ':'')+count(r?.tokens ?? r?.total_tokens);
+  const breakdown = r => [
+    ['Всего токенов',total(r)],['Вход',count(r?.input_tokens)],
+    ['Из кэша',count(r?.cached_input_tokens)],['Доля кэша на входе',cache(r)],
+    ['Выход',count(r?.output_tokens)],['В том числе рассуждение',count(r?.reasoning_output_tokens)]
+  ];
+  const hint = (el,r) => {
+    el.dataset.tip=breakdown(r).map(pair=>pair.join('   ')).join('\n');
+    return el;
+  };
+  const spend = r => r ? total(r)+' ток.   ·   кэш '+cache(r)+'   ·   '+elapsed(r) : 'Нет замеров';
+  const stats = r => {
+    const box=node('div',null,'stats');
+    for (const [label,value] of [['Токены',total(r)],['Кэш входа',cache(r)],['Время',elapsed(r)]]) {
+      const field=node('button');
+      field.append(node('small',label),node('b',value));
+      field.onclick=()=>show('Расход',r);
+      box.append(hint(field,r));
+    }
+    return box;
+  };
+  const dialog=document.querySelector('dialog');
+  let currentDialog;
+  dialog.onclose=()=>{ currentDialog=null };
+  const tip=byId('tips');
+  function show(title,r,description) {
+    tip.hidden=true;
+    byId('modal-title').textContent=title;
+    const body=byId('body');
+    body.replaceChildren(node('p',description));
+    if(r) {
+      if(r.id) body.append(metrics([['Модель',r.model],['Сессия','#'+r.id],['Вызвал',r.parent?'#'+r.parent:'Руководитель'],['Действие',r.action]]));
+      if(r.id) body.append(metrics([['Контекст · оценка',contextText(r)],['Сжатия за этап',count(r.compactions)]]));
+      if(r.by_model) body.append(distribution(r));
+      body.append(metrics([['Время',elapsed(r)],...breakdown(r)]),node('p','Кэш входит во входные токены. Доля рассчитана по объёму входа.','sub'));
+    }
+    if(!dialog.open) dialog.showModal();
+  }
+  byId('close').onclick=()=>dialog.close();
+  dialog.onclick=e=>{if(e.target===dialog && !e.target.matches(':hover')) dialog.close()};
+  function tooltip(e){
+    const target=e.target.closest('[data-tip]');
+    if(!target || dialog.open) {tip.hidden=true;return}
+    const rect=target.getBoundingClientRect();
+    tip.textContent=target.dataset.tip;
+    tip.hidden=false;
+    tip.style.left=Math.max(4,Math.min(rect.left,innerWidth-tip.offsetWidth-6))+'px';
+    tip.style.top=Math.max(4,rect.bottom+tip.offsetHeight+6<innerHeight?rect.bottom+5:rect.top-tip.offsetHeight-5)+'px';
+  }
+  document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse') tooltip(e)});
+  document.addEventListener('focusin',tooltip);
+  for(const event of ['scroll','focusout','pointerleave','keydown']) document.addEventListener(event,()=>tip.hidden=true);
+  const modelName = value => String(value||'Модель неизвестна').replace(/^gpt-([\d.]+)-(astra|sol|terra)$/i,(_,v,n)=>n[0].toUpperCase()+n.slice(1)+' '+v);
+  const ratio = r => r?.context_limit>0 && Number.isFinite(r.context_used) ? r.context_used/r.context_limit : null;
+  const percent = n => n==null?'—':(100*n).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%';
+  const contextText = r => count(r.context_used)+' / '+count(r.context_limit)+' · '+percent(ratio(r));
+  const severity = r => ratio(r)>=.9?'danger':ratio(r)>=.6?'risk':'';
+  function context(r){
+    const box=node('button',null,'context '+severity(r));
+    const line=node('span',null,'row');
+    line.append(node('b','Контекст · '+modelName(r.model)),node('span',contextText(r)));
+    box.append(line);
+    if(ratio(r)!=null){
+      const bar=node('progress');
+      bar.max=r.context_limit;bar.value=r.context_used;
+      bar.setAttribute('aria-label','Оценка заполнения контекста');
+      box.append(bar);
+    }
+    box.title='Последний замер в рамках эпика';
+    box.onclick=()=>show('Контекст сессии',r,'Оценка по последнему запросу в этом эпике');
+    return box;
+  }
+  function distribution(r){
+    const box=node('div',null,'load');
+    const entries=Object.entries(r.by_model||{});
+    if(r.unknown_model_tokens) entries.push(['Без модели',r.unknown_model_tokens]);
+    if(!entries.length) return node('p','Нет разбивки по моделям','sub');
+    box.append(node('b','Доля токенов по моделям'));
+    if(r.partial) box.append(node('p','Только известные замеры','sub'));
+    for(const [name,n] of entries.sort((a,b)=>b[1]-a[1])){
+      const line=node('p',null,'row');
+      line.append(node('span',modelName(name)),node('span',count(n)+' · '+percent(r.tokens?n/r.tokens:null)));
+      const bar=node('progress');
+      bar.max=r.tokens||1;bar.value=n;bar.setAttribute('aria-label',name);
+      box.append(line,bar);
+    }
+    return box;
+  }
+  function health(data,stages,runs){
+    const active=runs.filter(r=>r.active);
+    const blockers=stages.filter(s=>s.blocker).length;
+    const failed=Object.values(data.checks||{}).flat().filter(c=>c.code!==0).length;
+    const high=active.filter(r=>ratio(r)>=.6);
+    const reasons=[];
+    if(blockers) reasons.push('Блокеры · '+blockers);
+    if(failed) reasons.push('Ошибки проверок · '+failed);
+    for(const r of high) reasons.push(modelName(r.model)+' · '+percent(ratio(r))+
+      (ratio(r)>=.9?' · близко к лимиту':ratio(r)>=.8?' · подготовьте передачу':' · растёт контекст'));
+    if(data.warnings?.length) reasons.push('Предупреждения · '+data.warnings.length);
+    const blocked=data.budget?.remaining===0 || (blockers && !active.length);
+    const label=blocked?'Заблокировано':blockers?'Требуется решение':reasons.length?'Есть риски':
+      active.length?'По плану':stages.length&&stages.every(s=>s.done)?'Завершено':'Нет активных сессий';
+    const color=blocked||failed||high.some(r=>ratio(r)>=.9)?'danger':reasons.length?'risk':active.length?'good':'muted';
+    byId('health').replaceChildren(node('span',(reasons.length?'⚠ ':'● ')+label,color),
+      node('small',reasons.length?reasons.join(' · '):'Активных сессий · '+active.length));
+  }
+  const agent = (r,stage) => {
+    const button=node('button',null,'agent');
+    const line=node('span',null,'row');
+    const name=(r.model || r.name).replace(/^gpt-([\d.]+)-(astra|sol|terra)$/i,(_,v,n)=>n[0].toUpperCase()+n.slice(1)+' '+v);
+    line.append(node('b',name),hint(node('span',total(r)+' ток.'),r));
+    button.append(line,node('small',[stage,r.goal||r.name,r.active?r.action:null].filter(Boolean).join(' · ')));
+    button.append(node('span','Контекст '+contextText(r),'sub '+severity(r)));
+    button.onclick=()=>{
+      currentDialog={key:stage||r.taskId,index:r.runIndex,id:r.id,name};
+      show(name,r,r.goal||r.name);
+    };
+    return button;
+  };
+  let state,filter='all',pinned='',stageIndex;
+  const fullCriteria=new Set(), opened=new Set(), expanded=new Map(), statuses=new Map();
+  const live=s=>state.pipeline?.[s.id]?.active || !!s.blocker;
+  function matchesOwnership(item){
+    const o=item.ownership||{}, f=byId('owner-filter').value, q=byId('person-search').value.trim().toLocaleLowerCase();
+    return (f==='all'||(f==='mine'&&o.mine)||(f==='unknown'&&!o.author)) &&
+      (!q||[o.author,o.nickname&&'@'+o.nickname].some(value=>String(value||'').toLocaleLowerCase().includes(q)));
+  }
+  function ownershipInfo(item){
+    const o=item.ownership||{};
+    const name=o.nickname||String(o.author||'').replace(/<[^>]*>/g,'').trim();
+    const label=name&&!name.includes('@')?name:'Автор неизвестен';
+    const person=node('span',null,'person');
+    const initials=(label.match(/[A-ZА-ЯЁ]/g)||[label[0]]).slice(0,2).join('').toUpperCase();
+    const avatar=node('span',label==='Автор неизвестен'?'?':initials,'avatar');
+    avatar.setAttribute('aria-hidden','true');
+    person.append(avatar,node('span',o.nickname?'@'+label:label));
+    person.setAttribute('aria-label','Автор — '+label);
+    return person;
+  }
+  const running=s=>!!state.pipeline?.[s.id]?.active;
+  const waiting=s=>list(s.after).filter(id=>!stageIndex.get(id)?.done);
+  const closed=e=>e.section==='Закрыто'||(e.stages.length>0&&e.stages.every(s=>s.done));
+  function nextStep(e){
+    if(closed(e)) return;
+    const todo=e.stages.filter(s=>!s.done&&(filter!=='live'||live(s)));
+    return todo.find(running)||todo.find(s=>!s.blocker&&!waiting(s).length)||todo[0];
+  }
+  function status(e,s){
+    if(closed(e)) return node('span','✓ Завершён','status finished');
+    if(s?.blocker) return node('span','! Нужен ответ','status blocked');
+    if(s&&running(s)) return node('span','● В работе','status active');
+    if(s&&waiting(s).length) return node('span','⏸ Зависимость','status');
+    return node('span',s?'○ В очереди':e.section,'status');
+  }
+  function progressFor(e){
+    const total=e.stages.length,done=e.stages.filter(s=>s.done).length;
+    const wrap=node('span',null,'completion'),bar=node('progress');
+    bar.max=total;bar.value=done;bar.setAttribute('aria-label','Завершено этапов');
+    wrap.append(bar,node('span',done+' из '+total));
+    return wrap;
+  }
+  function criterion(s){
+    const box=node('div',null,'criteria');
+    const value=node('span',s.criterion.replace(/`([^`]+)`/g,'$1'));
+    box.append(node('b','Готово, когда'),value);
+    if(value.textContent.length>130){
+      const more=node('button',null,'read-more');
+      const update=()=>{
+        const open=fullCriteria.has(s.id);
+        value.classList.toggle('excerpt',!open);
+        more.textContent=open?'Свернуть':'Читать полностью';
+        more.setAttribute('aria-expanded',String(open));
+      };
+      more.onclick=()=>{
+        if(fullCriteria.has(s.id)) fullCriteria.delete(s.id); else fullCriteria.add(s.id);
+        update();
+      };
+      update();
+      box.append(more);
+    }
+    return box;
+  }
+  function stepView(visible){
+    const pane=byId('step-view');
+    const choices=visible.filter(e=>!closed(e)).map(e=>[e,nextStep(e)]).filter(([,s])=>s);
+    const chosen=choices.find(([e])=>e.stages.some(s=>s.id===pinned&&!s.done));
+    const pair=chosen||choices.find(([,s])=>running(s))||
+      choices.find(([e,s])=>e.ownership?.mine&&e.section==='Сейчас'&&!s.blocker&&!waiting(s).length)||
+      choices.find(([e])=>e.ownership?.mine)||choices[0];
+    pane.hidden=!pair;
+    pane.replaceChildren();
+    if(!pair) return;
+    const [e,first]=pair,s=chosen?e.stages.find(x=>x.id===pinned):first;
+    const top=node('div',null,'eyebrow');
+    top.append(node('span',running(s)?'Текущий этап':chosen?'Выбранный этап':'Следующий шаг','kicker'),node('span',s.id,'epic-code'),status(e,s));
+    const work=state.pipeline?.[s.id];
+    const goal=list(work?.sessions).find(r=>r.active&&r.lead)?.goal;
+    pane.append(top,node('h2',s.title.charAt(0).toLocaleUpperCase()+s.title.slice(1)),node('div',e.title,'sub'));
+    if(goal&&goal!==s.title) pane.append(node('p',goal));
+    if(s.blocker) pane.append(node('p',s.blocker,'danger'));
+    if(waiting(s).length) pane.append(node('p','Ждёт завершения '+waiting(s).join(', '),'sub'));
+    if(s.criterion){
+      const criteria=criterion(s);
+      const more=criteria.querySelector('button');
+      if(more) more.dataset.focus='focus-criterion-'+s.id;
+      pane.append(criteria);
+    }
+    const foot=node('div',null,'step-footer');
+    const jump=node('button','К этапу ↓','step-action');
+    jump.dataset.focus='jump';
+    jump.onclick=()=>{
+      opened.add(e.id);
+      renderRoadmap(state.epics);
+      const target=[...byId('roadmap').querySelectorAll('.task')].find(t=>t.dataset.focus===s.id);
+      if(target) target.closest('.tile').scrollIntoView({block:'start'});
+    };
+    foot.append(ownershipInfo(e));
+    if(chosen){
+      const reset=node('button','Снять фокус','step-action');
+      reset.onclick=()=>{pinned='';renderRoadmap(state.epics)};
+      foot.append(reset);
+    }
+    foot.append(jump);
+    pane.append(foot,progressFor(e));
+  }
+  function task(s) {
+    const work=state.pipeline?.[s.id];
+    const key=s.id;
+    const status=s.blocker?'block':work?.active?'live':s.done?'done':'wait';
+    const label={block:'Блокер',live:'В работе',done:'Готово',wait:work?'Пауза':'В очереди'}[status];
+    const old=statuses.get(key);
+    if(old!==status) expanded.set(key,status==='live'||status==='block');
+    statuses.set(key,status);
+    const item=node('li');
+    const dot=node('span',status==='done'?'✓':status==='block'?'!':'','dot '+status+(old && old!==status && status==='done'?' arrived':''));
+    dot.setAttribute('aria-hidden','true');
+    const title=node('button',null,'task row');
+    title.dataset.focus=key;
+    title.append(node('strong',key+'  '+s.title),node('small',label));
+    const tile=node('div',null,'tile');
+    tile.dataset.status=status;
+    item.append(dot,tile);
+    tile.append(title);
+    if(s.criterion){
+      const criteria=criterion(s);
+      const more=criteria.querySelector('button');
+      if(more) more.dataset.focus='criterion-'+key;
+      tile.append(criteria);
+    }
+    if(!s.done&&waiting(s).length) tile.append(node('p','Ждёт '+waiting(s).join(', '),'sub'));
+    if(!s.done){
+      const pin=node('button','Показать в фокусе ↑','step-action');
+      pin.dataset.focus=key+'-pin';
+      pin.onclick=()=>{pinned=key;renderRoadmap(state.epics);byId('step-view').scrollIntoView({block:'start'})};
+      tile.append(pin);
+    }
+    if(s.blocker) tile.append(node('p',s.blocker,'danger'));
+    if(work){
+      const cost=hint(node('button',spend(work),'spend'),work);
+      cost.dataset.focus=key+'-cost';
+      cost.onclick=()=>show(key,work,s.title);
+      tile.append(cost);
+    }
+    const rows=list(work?.sessions);
+    if(s.blocker) title.onclick=()=>show(key+' · Нужен ответ',work,s.blocker);
+    else if(rows.length){
+      title.setAttribute('aria-expanded',String(expanded.get(key)));
+      title.title=expanded.get(key)?'Свернуть агентов':'Показать агентов';
+      title.append(node('small',expanded.get(key)?'⌃':'⌄'));
+      title.onclick=()=>{expanded.set(key,!expanded.get(key));renderRoadmap(state.epics)};
+    }else title.disabled=true;
+    if(expanded.get(key) && rows.length){
+      const tree=node('div',null,'tree');
+      rows.forEach((r,i)=>{
+        const btn=agent({...r,taskId:key,runIndex:i});
+        btn.dataset.focus=key+'-agent-'+i;
+        tree.append(btn);
+      });
+      tile.append(tree);
+    }
+    const checks=list(state.checks?.[key]);
+    if(checks.length){
+      const box=node('div',null,'checks');
+      for(const check of checks){
+        const pass=check.code===0;
+        const btn=node('button',(pass?'✓ ':'✕ ')+check.label,pass?'good':'danger');
+        btn.onclick=()=>show(check.label,null,[pass?'Пройдено':'Ошибка','Код '+check.code,
+          elapsed(check),new Date(check.at*1000).toLocaleString('ru-RU')].join(' · '));
+        box.append(btn);
+      }
+      tile.append(box);
+    }
+    return item;
+  }
+  function epic(e){
+    const d=node('details');
+    d.dataset.epic=e.id;
+    d.open=opened.has(e.id);
+    d.ontoggle=()=>{
+      if(d.isConnected) d.open?opened.add(e.id):opened.delete(e.id);
+    };
+    const h=node('summary');
+    h.dataset.focus=e.id;
+    const stages=list(e.stages),s=nextStep(e);
+    const r=state.pipeline?.[e.id];
+    const top=node('span',null,'eyebrow');
+    top.append(node('span',e.id,'epic-code'));
+    if(e.ownership?.module) top.append(node('small',e.ownership.module));
+    top.append(status(e,s));
+    h.append(top,node('strong',e.title,'headline'),ownershipInfo(e));
+    if(stages.length) h.append(progressFor(e));
+    const line=node('span',null,'next-line');
+    if(s) line.append(node('span',s.id.split('-').pop(),'epic-code'),node('span',s.blocker||s.title));
+    else line.append(node('small',stages.length?'Посмотреть этапы':'Описание эпика'));
+    h.append(line);
+    d.append(h);
+    if(e.description) d.append(node('p',e.description,'desc'));
+    if(r) d.append(stats(r));
+    const matching=stages.filter(s=>filter!=='live'||live(s));
+    const leads=matching.flatMap(s=>list(state.pipeline?.[s.id]?.sessions)).filter(x=>x.lead);
+    const lead=leads.find(x=>x.active)||leads.at(-1);
+    if(lead) d.append(context(lead));
+    for(const s of matching.filter(s=>s.blocker)){
+      const alert=node('button',s.id+' · '+s.blocker+'   ›','alert');
+      alert.onclick=()=>show(s.id+' · Нужен ответ',state.pipeline?.[s.id],s.blocker);
+      d.append(alert);
+    }
+    const ol=node('ol');
+    for(const s of matching) ol.append(task(s));
+    d.append(node('h2',matching.length?'Задачи':stages.length?'Нет этапов по фильтру':'Задачи пока не добавлены'),ol);
+    return d;
+  }
+  function renderRoadmap(epics){
+    stageIndex=new Map(epics.flatMap(e=>e.stages.map(s=>[s.id,s])));
+    const rank=e=>e.stages.some(running)?4:e.stages.some(s=>s.blocker)?3:closed(e)?0:e.section==='Сейчас'?2:1;
+    const visible=epics.filter(e=>{
+      const done=closed(e);
+      return (filter==='all'||(filter==='live'?e.stages.some(live):filter==='done'?done:!done)) && matchesOwnership(e);
+    }).sort((a,b)=>rank(b)-rank(a));
+    const road=byId('roadmap');
+    const focused=document.activeElement?.dataset.focus;
+
+    stepView(visible);
+    byId('epic-count').textContent=visible.length+' из '+epics.length;
+    byId('release').textContent=state.version?'Plexus '+state.version:'';
+    const items=visible.map(epic);
+    // Keep pulses in phase when telemetry updates rebuild the timeline.
+    for(const d of items) for(const dot of d.querySelectorAll('.live')){
+      dot.style.animationDelay=-(performance.now()%2200)+'ms';
+    }
+    road.replaceChildren(...(items.length?items:[node('p',epics.length?'Нет совпадений по фильтрам':'Эпиков пока нет','sub')]));
+    if(focused) [...byId('overview').querySelectorAll('[data-focus]')].find(x=>x.dataset.focus===focused)?.focus({preventScroll:true});
+  }
+  const picker=byId('measure-window');
+  const windowName=i=>i===0?'Исходный замер':i===1?'После пилота':'Повтор '+(i-1);
+  let picked=null, lastMeasure='';
+  picker.onchange=()=>{picked=Number(picker.value);renderMeasures(state.measurements)};
+  function renderMeasures(data){
+    const windows=list(data?.windows), latest=windows.length-1;
+    const index=picked===null||picked>latest?latest:picked;
+    const signature=JSON.stringify([index,data]);
+    if(signature===lastMeasure)return;
+    const area=byId('measure-content');
+    picker.hidden=latest<1;
+    if(picker.options.length!==windows.length){
+      picker.replaceChildren(...windows.map((w,i)=>new Option(windowName(i),i)));
+    }
+    picker.value=String(index);
+    const w=windows[index];
+    if(!w){
+      area.replaceChildren(node('p',data?.status==='inactive'?'Для этого проекта сбор замеров не включён.':'Не удалось прочитать замеры. Проверьте локальные данные Codex.','m-card'));
+      lastMeasure=signature;
+      return;
+    }
+    const n=w.completed, target=data.target, ready=n===target;
+    const card=title=>{
+      const box=node('div',null,'m-card');
+      if(title)box.append(node('h3',title));
+      return box;
+    };
+    const hero=card();
+    hero.classList.add('m-hero');
+    const top=node('div',null,'row');
+    const label=w.frozen?'Выборка сохранена':ready?'Выборка набрана':'Сбор данных';
+    top.append(node('b',windowName(index),'m-badge'),node('small',label));
+    const big=node('div',count(n),'m-count');
+    big.append(node('span',' / '+target+' кругов'));
+    const track=node('div',null,'m-track');
+    track.setAttribute('role','progressbar');
+    for(const [key,value] of Object.entries({label:'Зачтено кругов',valuenow:n,valuemin:0,valuemax:target})){
+      track.setAttribute('aria-'+key,value);
+    }
+    for(let i=0;i<target;i++)track.append(node('i',null,i<n?'filled':i===n?'next':''));
+    const note=!n?'Первый результат появится после закрытия круга через Plexus End.':
+      !ready?'Осталось набрать ещё '+(target-n)+' из '+target+'. Показатели ниже предварительные.':
+      index?'Сравнение с исходной выборкой приведено ниже.':
+      data.status==='active'?'Проверьте результаты перед запуском пилота.':'Исходная выборка сохранена для сравнения.';
+    hero.append(top,big,track,node('p',note,'m-note'));
+    const facts=node('div',null,'m-facts');
+    for(const [title,value] of [['Зачтено',n],['Не закрыто',w.frozen?null:w.pending],['Исключено',w.incomplete]]){
+      const cell=node('div');
+      cell.append(node('b',count(value)),node('small',title));
+      facts.append(cell);
+    }
+    hero.append(facts);
+    const parts=[hero];
+    if(w.incomplete){
+      const omitted=card('Почему круги не зачтены');
+      omitted.classList.add('m-results');
+      omitted.append(metrics(Object.entries(w.reasons||{}),'Подробности недоступны.'));
+      if(w.recovered)omitted.append(node('p','История восстановлена после отбора — '+w.recovered+'. Состав выборки сохранён.','m-note'));
+      parts.push(omitted);
+    }
+    const grid=node('div',null,'m-grid');
+    const signals=card('Результаты кругов'), causes=card('Разбор причин');
+    const value=x=>n?count(x):'—';
+    signals.append(metrics([['Сигналы уточнений',value(w.clarifications)],['Сигналы переделок',value(w.rework)],
+      ['Круги с данными о токенах',n?w.token_coverage+' из '+n:'—'],['Учтено токенов',w.token_coverage?count(w.tokens):'—']]));
+    signals.append(node('p',n?'Сигналы определяются по переписке. Причины учитываются отдельно.':'Пока нет закрытых кругов с проверяемой историей.','m-note'));
+    const kinds=w.categories||{};
+    causes.append(metrics([['Неясный текст','clarification'],['Неверное понимание','rework'],['Плановые решения','planned'],
+      ['Изменения требований','change'],['Не определено','unknown']].map(([title,k])=>[title,w.classified?value(kinds[k]):'—'])));
+    if(!w.classified||w.disputed)causes.append(node('p',!w.classified?'В этом снимке нет классификации.':'Ожидают разбора — '+w.disputed,'m-note'));
+    grid.append(signals,causes);
+    if(index>0&&n&&windows[0].classified&&w.classified){
+      const comparison=card('Сравнение на один круг');
+      comparison.classList.add('m-results');
+      const fmt=pair=>[...new Set(pair.map(v=>v.toFixed(2).replace('.',',')))].join('–');
+      let uncertain=false;
+      for(const [title,key] of [['Уточнения','clarification'],['Переделки','rework']]){
+        const before=windows[0].ranges[key], current=w.ranges[key];
+        uncertain ||= (before[0]!==before[1]||current[0]!==current[1])&&Math.max(before[0],current[0])<=Math.min(before[1],current[1]);
+        comparison.append(metrics([[title,fmt(before)+' → '+fmt(current)]]));
+      }
+      comparison.append(node('p','Слева исходный замер, справа выбранный. Верхняя граница учитывает неопределённые случаи.','m-note'));
+      if(uncertain)comparison.append(node('p','Сначала разберите спорные случаи. Они могут изменить вывод.','risk'));
+      parts.push(comparison);
+    }
+    parts.push(grid);
+    area.replaceChildren(...parts);
+    lastMeasure=signature;
+  }
+  window.renderPlexus=data=>{
+    if(!Array.isArray(data?.epics))return;
+    state=data;
+    if(dialog.open && currentDialog){
+      const {key,index,id,name}=currentDialog;
+      const run=data.pipeline?.[key]?.sessions?.[index];
+      if(run?.id===id) show(name,run,run.goal||run.name);
+    }
+    byId('stamp').textContent=window.PLEXUS||window.PLEXUS_MCP?'Снимок':'Обновлено '+new Date().toLocaleTimeString('ru-RU');
+    byId('warnings').replaceChildren(...list(data.warnings).map(x=>node('p',x)));
+    byId('project').textContent=data.project;
+    renderMeasures(data.measurements);
+    const stages=data.epics.flatMap(e=>e.stages);
+    byId('progress-text').textContent=stages.length?'Завершено этапов — '+stages.filter(s=>s.done).length+' из '+stages.length:'В дорожной карте пока нет этапов';
+    renderRoadmap(data.epics);
+    const runs=stages.flatMap(s=>list(data.pipeline?.[s.id]?.sessions).map((r,i)=>({...r,stage:s.id,runIndex:i}))).sort((a,b)=>Number(b.active)-Number(a.active));
+    health(data,stages,runs);
+    byId('sessions').replaceChildren(...(runs.length?runs.map(r=>agent(r,r.stage)):[node('p','Нет привязанных сессий','sub')]));
+    byId('agent-list').replaceChildren(metrics(list(data.agents).map(r=>[r.role,[r.model,r.effort,r.status].join(' · ')])));
+    const plan=data.pipeline?.plan;
+    byId('scope').replaceChildren(...(plan?[stats(plan),distribution(plan),metrics(breakdown(plan))]:[node('p','Нет замеров задач')]));
+    const extra=[];
+    if(data.budget) extra.push(['Лимит',count(data.budget.limit)],['Остаток',count(data.budget.remaining)]);
+    if(data.usage?.credits!=null) extra.push(['Оценка в кредитах',String(data.usage.credits)]);
+    byId('token-details').replaceChildren(metrics([...breakdown(data.usage?.tokens),...extra]));
+    byId('role-usage').replaceChildren(metrics(Object.entries(data.usage?.by_role||{}).map(([k,v])=>[k,total(v)])));
+    byId('config').replaceChildren(metrics([['Проект',data.project],['Версия',data.version],['Профиль',data.profile]]));
+  };
+  const tabs=document.querySelectorAll('nav button');
+  for(const t of tabs)t.onclick=()=>{
+    for(const b of tabs){
+      b.setAttribute('aria-pressed',String(t===b));
+      byId(b.getAttribute('aria-controls')).hidden=b!==t;
+    }
+    if(/^https?:$/.test(location.protocol)&&!window.PLEXUS_MCP){
+      history.replaceState(null,'','#'+t.getAttribute('aria-controls'));
+    }
+    scrollTo(0,0);
+  };
+  const openTab=()=>[...tabs].find(b=>b.getAttribute('aria-controls')===location.hash.slice(1))?.click();
+  addEventListener('hashchange',openTab);
+  openTab();
+  const filters=document.querySelectorAll('[data-filter]');
+  for(const b of filters)b.onclick=()=>{
+    pinned='';filter=b.dataset.filter;
+    filters.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    if(state){
+      if(filter==='live') for(const e of state.epics) if(e.stages.some(live)) opened.add(e.id);
+      renderRoadmap(state.epics);
+    }
+  };
+  for(const id of ['owner-filter','person-search']) byId(id).addEventListener('input',()=>{pinned='';if(state) renderRoadmap(state.epics)});
+  async function refresh(){
+    try{
+      const response=await fetch('/api/state',{cache:'no-store'});
+      if(!response.ok)throw Error();
+      window.renderPlexus(await response.json());
+    }catch{
+      byId('warnings').textContent='Нет связи с панелью. Данные могут устареть.';
+    }finally{setTimeout(refresh,3000)}
+  }
+  if(window.PLEXUS) window.renderPlexus(window.PLEXUS);
+  else if(!window.PLEXUS_MCP && /^https?:$/.test(location.protocol)) void refresh();
+})();
+</script>
+</body>
+</html>
