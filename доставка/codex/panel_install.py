@@ -89,7 +89,8 @@ def ensure():
 
 
 def launch(args):
-    binary = ensure()
+    # A checkout must run its own source even when the version matches a cached release.
+    binary = None if (BASE / ".git").exists() else ensure()
     if binary:
         try:
             if os.name == "nt":

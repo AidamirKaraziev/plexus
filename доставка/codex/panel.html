@@ -17,12 +17,15 @@ button:hover,summary:hover{background:var(--hover)}
 header{position:sticky;top:0;background:var(--bg);z-index:3}
 .bar,nav,.line,.row,.filters,.stats{display:flex;align-items:center;gap:10px}
 .bar{height:48px}.bar strong{font-size:16px}.bar h1{font-size:13px;font-weight:400;color:var(--dim);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar>svg,.bar>strong{color:#9ad9ae}.bar>svg{flex:none}
+@media(prefers-color-scheme:light){.bar>svg,.bar>strong{color:var(--mint)}}
 #stamp,.end{margin-left:auto;white-space:nowrap}
 small,.muted,#stamp,.sub{font-size:12px;color:var(--dim)}
 nav{gap:20px;border-bottom:1px solid var(--line)}
 nav button{padding:7px 1px 9px;border-radius:0;color:var(--dim);border-bottom:2px solid transparent}
 nav [aria-pressed=true]{color:var(--fg);font-weight:600;border-color:currentColor}
 nav button:last-child{margin-left:auto}
+nav button[aria-controls=settings]{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;color:var(--ok)}
 h2{font-size:17px;margin:17px 0 10px}p{margin:5px 0}
 .filters{flex-wrap:wrap;gap:4px;padding:12px 0 6px}
 .filters button{font-size:12px;padding:4px 7px;color:var(--dim)}
@@ -74,6 +77,7 @@ dialog::backdrop{background:#0007}dialog button{padding:5px 10px;background:var(
 dialog h2{margin:0}
 #tips{position:fixed;z-index:5;pointer-events:none;background:var(--hover);border:1px solid var(--line);color:var(--fg);padding:10px 12px;border-radius:8px;font-size:12px;white-space:pre-line;box-shadow:0 6px 24px #0003;max-width:92vw}
 @media(max-width:440px){nav{gap:12px;font-size:13px}.filters button{padding:4px}.bar h1{max-width:25vw}.stats>*{padding-inline:6px}.row{gap:6px}li{padding-left:23px}.tree{margin-left:3px}.task strong{font-size:13px}}
+@media(max-width:370px){nav{gap:6px}}
 
 :root{--surface:#262626;--edge:#424242;--focus:#2c3033}
 @media(prefers-color-scheme:light){:root{--surface:#f7f7f7;--edge:#d6d6d6;--focus:#eef3f6}}
@@ -180,6 +184,59 @@ nav [aria-pressed=true]{color:var(--accent)}
 #measurements details[open] summary:before{content:"− "}
 #measurements .m-results{margin-top:12px}
 @media(max-width:355px){nav{gap:9px;font-size:12px}.m-facts small{font-size:11px}}
+#settings{--settings-accent:#9ad9ae;--settings-accent-bg:#26342b;--settings-label:#b1ebc3}
+@media(prefers-color-scheme:light){#settings{--settings-accent:#a4deb4;--settings-accent-bg:#e5f4e9;--settings-label:#235834}}
+#settings>h2{font-size:23px;letter-spacing:-.6px;margin:18px 0 10px}
+#settings h3{font-size:16px;margin:0}
+#settings section{margin-top:22px}
+#settings fieldset{margin:0;padding:0;border:0;min-width:0}
+#settings .s-meta{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+#settings .s-meta small,#settings .s-profiles small,#settings .s-route small{display:block}
+#settings code{font-size:12px}
+#settings button,#settings select,#settings-reset-dialog button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--edge);border-radius:8px;cursor:pointer;padding:7px 10px;min-width:0}
+#settings button:hover,#settings select:hover,#settings-reset-dialog button:hover{background:var(--hover)}
+#settings button:disabled,#settings select:disabled{opacity:.5;cursor:default}
+#settings .s-profiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+#settings .s-profiles button{padding:10px 12px}
+#settings .s-profiles button[aria-pressed=true]{border-color:#79ac88;background:var(--settings-accent-bg);color:var(--settings-label)}
+#settings .s-profiles button[aria-pressed=true] b:after{content:" ✓"}
+#settings .s-profiles small{margin-top:3px}
+#settings .s-grid{display:grid;grid-template-columns:1.12fr 1fr .85fr;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line)}
+#settings .s-grid strong,#settings .s-key span{display:flex;gap:8px;align-items:center}
+#settings .s-dot{width:9px;height:9px;border-radius:50%;background:var(--role-color)}
+#settings .s-grid select,#settings .s-route select{width:100%;font-size:13px}
+#settings .s-bar{display:flex;height:7px;gap:3px;border-radius:5px;overflow:hidden;margin:13px 0 8px}
+#settings .s-key,#settings .s-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px 17px}
+#settings .s-route{display:grid;grid-template-columns:1fr minmax(140px,23%) minmax(185px,30%);gap:10px;align-items:center;padding:8px 0}
+#settings .s-route+.s-route{border-top:1px solid var(--line)}
+#settings .s-route label{min-width:0}
+#settings .s-route label small{margin-bottom:3px}
+#settings .s-model{display:flex;align-items:center;gap:6px;min-width:0}
+#settings .s-model select{flex:1}
+#settings .s-model .s-inline-help{flex:none}
+#settings .s-inline-help{display:inline;white-space:nowrap}
+#settings .s-inline-help button{position:relative;display:inline-grid;place-items:center;vertical-align:1px;margin-left:5px;width:17px;height:17px;padding:0;border-radius:50%;font-size:11px;font-weight:600;line-height:1;color:var(--dim);background:transparent}
+#settings .s-model .s-inline-help button{margin-left:0}
+#settings .s-inline-help button:before{content:"";position:absolute;inset:-4px}
+#settings .s-inline-help button:hover,#settings .s-inline-help button:focus-visible{color:var(--fg);background:var(--hover)}
+#settings .s-inline-tip{position:fixed;z-index:5;width:max-content;max-width:min(300px,calc(100% - 20px));padding:8px 10px;border:1px solid var(--edge);border-radius:8px;background:var(--surface);color:var(--fg);font-size:12px;white-space:pre-line;box-shadow:0 6px 24px #0003}
+#settings .s-actions{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:16px;gap:10px}
+#settings-status{flex:1;min-width:120px}
+#settings .s-primary,#settings-reset-dialog .s-primary{background:var(--settings-accent,#9ad9ae);color:#15241b;font-weight:600;border-color:transparent}
+#settings .s-primary:hover,#settings-reset-dialog .s-primary:hover{background:#b4edc5}
+#settings-reset-dialog{width:min(385px,92vw);padding:20px}
+#settings-reset-dialog p{color:var(--dim);margin:8px 0 14px}
+@media(max-width:570px){
+ #settings .s-meta{grid-template-columns:1fr}
+ #settings .s-grid{grid-template-columns:1.12fr 1fr;gap:6px}
+ #settings .s-profiles small,#settings .s-head{display:none}
+ #settings .s-profiles button{text-align:center;padding:9px 2px;font-size:12px}
+ #settings .s-grid strong,#settings .s-route>span{grid-column:1/-1}
+ #settings .s-route{grid-template-columns:1fr 1.32fr;gap:6px;font-size:13px}
+ #settings .s-grid select,#settings .s-route select{padding:7px 4px}
+ #settings-status{flex-basis:100%}
+}
+@media(max-width:370px){#settings .s-route{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -192,7 +249,7 @@ nav [aria-pressed=true]{color:var(--accent)}
 <button aria-controls="agents" aria-pressed="false">Агенты</button>
 <button aria-controls="cost" aria-pressed="false">Расход</button>
 <button aria-controls="measurements" aria-pressed="false">Замеры</button>
-<button aria-controls="settings" aria-pressed="false" aria-label="Настройки" title="Настройки">⚙</button>
+<button aria-controls="settings" aria-pressed="false" aria-label="Настройки" title="Настройки"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2h2l.5 2.3a8 8 0 0 1 1.8.8l2-1.3 1.4 1.4-1.3 2a8 8 0 0 1 .8 1.8L21.5 10v2l-2.3.5a8 8 0 0 1-.8 1.8l1.3 2-1.4 1.4-2-1.3a8 8 0 0 1-1.8.8L14 19.5h-2l-.5-2.3a8 8 0 0 1-1.8-.8l-2 1.3-1.4-1.4 1.3-2a8 8 0 0 1-.8-1.8L4.5 12v-2l2.3-.5a8 8 0 0 1 .8-1.8l-1.3-2 1.4-1.4 2 1.3a8 8 0 0 1 1.8-.8Z" transform="translate(-1 1)"/></svg></button>
 </nav></header>
 <main>
 <div class="row" id="health" role="status"></div><div id="warnings" role="status"></div>
@@ -226,9 +283,43 @@ nav [aria-pressed=true]{color:var(--accent)}
 <p class="m-note">Начните работу через Plexus Start или Task и закройте круг через End. Просмотр панели и пауза не засчитываются.</p>
 <p class="m-note">Один круг учитывается один раз, даже при передаче в другой чат. Для зачёта нужна проверяемая история. Отсутствие данных о токенах не мешает зачёту.</p></details>
 </section>
-<section id="settings" hidden><h2>Настройки проекта</h2><div id="config"></div></section>
+<section id="settings" hidden>
+<h2>Настройки проекта</h2>
+<div id="settings-meta" class="s-meta" hidden></div>
+<p id="settings-load" class="sub" role="status" hidden></p>
+<button id="settings-retry" type="button" hidden>Повторить загрузку</button>
+<fieldset id="settings-editor" aria-label="Редактор настроек проекта" hidden>
+<section>
+<div class="row"><h3>Профиль</h3><small id="settings-custom"></small></div>
+<div class="s-profiles" id="settings-profiles"></div>
+<small>Профиль меняет модели и усилия. Назначения сохраняются.</small>
+</section>
+<section>
+<h3>Роли и модели</h3>
+<div class="s-grid s-head sub" aria-hidden="true"><span>Роль</span><span>Модель</span><span>Усилие</span></div>
+<div id="settings-roles"></div>
+</section>
+<section>
+<div class="row"><h3>Распределение задач</h3><small>По числу направлений</small></div>
+<div id="settings-bar" class="s-bar" aria-hidden="true"></div>
+<div id="settings-key" class="s-key sub"></div>
+<div id="settings-routes"></div>
+</section>
+<div class="s-actions">
+<small id="settings-status" role="status"></small>
+<button id="settings-reset" type="button">Сбросить</button>
+<button id="settings-cancel" class="end" type="button">Отменить</button>
+<button id="settings-save" class="s-primary" type="button">Сохранить</button>
+</div>
+</fieldset>
+</section>
 </main>
 <dialog aria-labelledby="modal-title"><div class="row"><h2 id="modal-title"></h2><button id="close">Закрыть</button></div><div id="body"></div></dialog>
+<dialog id="settings-reset-dialog" aria-labelledby="settings-reset-title">
+<h2 id="settings-reset-title">Вернуть заводские настройки?</h2>
+<p id="settings-reset-note"></p>
+<form method="dialog" class="row"><button class="end" value="cancel" autofocus>Отмена</button><button class="s-primary" value="yes">Сбросить</button></form>
+</dialog>
 <div id="tips" hidden></div>
 <script>
 (() => {
@@ -702,6 +793,363 @@ nav [aria-pressed=true]{color:var(--accent)}
     area.replaceChildren(...parts);
     lastMeasure=signature;
   }
+  const settingsRoles={
+    root:['Руководитель','#a5bfff'], astra:['Astra','#c8a9eb'], sol:['Sol','#93d7a8'], terra:['Terra','#efba63']
+  };
+  const settingsTasks={
+    plan:['План и приёмка','Разбить работу на шаги и сверить результат с критериями.'],
+    delphi:['Анализ сложного Delphi','Проследить вызовы и изменения данных. Учесть скрытые зависимости.'],
+    review:['Независимая экспертиза','Проверить решение вторым взглядом. Найти пропущенные случаи.'],
+    code:['Go, React и тесты','Изменить код и покрыть тестами обычные и граничные случаи.'],
+    reference:['Перенос справочников','Сопоставить поля, сохранить ключи и связи, сверить количество записей.'],
+    search:['Поиск и осмотр интерфейса','Найти нужный экран и проверить его состояния.'],
+    notes:['Заметки и Canvas','Зафиксировать решения и связи. Сохранить ссылки на источники.']
+  };
+  const settingsProfiles={
+    economy:['Экономия','Sol руководит работой'],
+    balanced:['Баланс','Sol со средним усилием'],
+    quality:['Качество','Усиленный анализ']
+  };
+  const settingsModels={
+    'gpt-6.3-astra':'Astra 6.3',
+    'gpt-6.2-sol':'Sol 6.2',
+    'gpt-6.1-terra':'Terra 6.1'
+  };
+  const settingsModelGuides={
+    astra:['Рекомендация Plexus · архитектура и независимая проверка.',
+      'сверить условие','сравнить решения','проверить противоречивые требования'],
+    sol:['Рекомендация Plexus · код, тесты и разбор связей.',
+      'выполнить типовую правку','проследить вызовы','разобрать сбой между модулями'],
+    terra:['Рекомендация Plexus · поиск и систематизация.',
+      'найти файл','сопоставить источники','разобрать расхождения']
+  };
+  const generalEffortExamples=['сверить один факт','сопоставить варианты','разобрать несколько взаимосвязанных условий'];
+  const settingsModelName=model=>Object.hasOwn(settingsModels,model)?settingsModels[model]:model;
+  function settingsModelGuide(model){
+    const family=model.toLowerCase().match(/(?:^|[-_. ])(astra|sol|terra|luna)(?=$|[-_. 0-9])/)?.[1];
+    const [purpose,...examples]=settingsModelGuides[family]||[
+      family==='luna'?'У Plexus пока нет отдельной рекомендации для Luna.':'У Plexus пока нет отдельной рекомендации для этой модели.',
+      ...generalEffortExamples
+    ];
+    return [purpose,...Object.values(settingsEfforts).map((label,index)=>label+' — '+examples[index]+'.'),
+      'Чем выше уровень, тем больше времени и токенов может потребоваться.'].join('\n');
+  }
+  const settingsEfforts={low:'Низкое',medium:'Среднее',high:'Высокое'};
+  const sessionNotice='Настройки вступят в силу в новой сессии.';
+  const settingsElement=name=>byId('settings-'+name);
+  const settingsDialog=settingsElement('reset-dialog');
+  let savedSettings, draftSettings, settingsBusy=false;
+  let activeHint,hintTimer;
+
+  function closeSettingsHint(){
+    clearTimeout(hintTimer);
+    if(!activeHint)return;
+    activeHint.tip.hidden=true;
+    activeHint=null;
+  }
+  function placeSettingsHint(){
+    if(!activeHint)return;
+    const {button,tip}=activeHint;
+    const {clientWidth:width,clientHeight:height}=document.documentElement;
+    const anchor=button.getBoundingClientRect();
+    if(!anchor.width||anchor.bottom<=0||anchor.top>=height){
+      closeSettingsHint();
+      return;
+    }
+    const gap=6,margin=10;
+    const left=anchor.left+(anchor.width-tip.offsetWidth)/2;
+    const below=anchor.bottom+gap;
+    const above=anchor.top-tip.offsetHeight-gap;
+    const top=below+tip.offsetHeight<=height-margin||above<margin?below:above;
+    tip.style.left=Math.max(margin,Math.min(left,width-tip.offsetWidth-margin))+'px';
+    tip.style.top=Math.max(margin,Math.min(top,height-tip.offsetHeight-margin))+'px';
+  }
+  function settingsHint(key){
+    const wrapper=node('span',null,'s-inline-help');
+    const button=node('button','?');
+    const tip=node('span',null,'s-inline-tip');
+    tip.id='settings-tip-'+key;
+    tip.hidden=true;
+    tip.setAttribute('role','tooltip');
+    button.type='button';
+    button.setAttribute('aria-describedby',tip.id);
+    const show=()=>{
+      clearTimeout(hintTimer);
+      if(activeHint?.button===button)return;
+      closeSettingsHint();
+      activeHint={button,tip,pinned:false};
+      tip.hidden=false;
+      placeSettingsHint();
+    };
+    const leave=event=>{
+      if(event.pointerType==='touch'||activeHint?.button!==button)return;
+      if(activeHint.pinned||document.activeElement===button)return;
+      hintTimer=setTimeout(closeSettingsHint,150);
+    };
+    button.onpointerenter=event=>{if(event.pointerType!=='touch')show()};
+    button.onpointerleave=leave;
+    tip.onpointerenter=()=>clearTimeout(hintTimer);
+    tip.onpointerleave=leave;
+    button.onfocus=show;
+    button.onblur=()=>{if(activeHint?.button===button)closeSettingsHint()};
+    button.onclick=()=>{
+      if(activeHint?.button===button&&activeHint.pinned){
+        closeSettingsHint();
+        return;
+      }
+      show();
+      if(activeHint)activeHint.pinned=true;
+    };
+    wrapper.append(button,tip);
+    return {wrapper,update(label,description){
+      button.setAttribute('aria-label',label);
+      tip.textContent=description;
+      if(activeHint?.button===button)placeSettingsHint();
+    }};
+  }
+  document.addEventListener('pointerdown',event=>{
+    if(activeHint&&!activeHint.button.contains(event.target)&&!activeHint.tip.contains(event.target))closeSettingsHint();
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&activeHint){
+      closeSettingsHint();
+      event.preventDefault();
+    }
+  });
+  addEventListener('resize',placeSettingsHint);
+  addEventListener('scroll',placeSettingsHint,true);
+
+  function settingsMeta(data){
+    const meta=settingsElement('meta');
+    const project=node('div');
+    project.append(node('small',['Проект',data.project,data.version].filter(Boolean).join(' · ')),
+      node('code',data.branch?'⑂ '+data.branch:'—'));
+    const author=node('div');
+    author.append(node('small','Автор Git'),node('span',[data.name,data.email].filter(Boolean).join(' · ')||'—'));
+    meta.replaceChildren(project,author);
+    meta.hidden=false;
+  }
+  function settingsDraft(data){
+    return structuredClone({profile:data.profile,roles:data.roles,routes:data.routes});
+  }
+  function sameSettingsRoles(left,right){
+    return Object.keys(settingsRoles).every(role=>left[role]?.model===right?.[role]?.model
+      &&left[role]?.effort===right?.[role]?.effort);
+  }
+  function settingsDirty(){
+    return draftSettings.profile!==savedSettings.profile || !sameSettingsRoles(draftSettings.roles,savedSettings.roles)
+      || Object.keys(settingsTasks).some(task=>draftSettings.routes[task].role!==savedSettings.routes[task].role
+        || draftSettings.routes[task].effort!==savedSettings.routes[task].effort);
+  }
+  function settingsLevels(model){
+    return Object.keys(settingsEfforts).filter(effort=>savedSettings.catalog[model]?.includes(effort));
+  }
+  function settingsOptions(field,choices,current){
+    const options=choices.map(([value,label])=>new Option(label,value,false,value===current));
+    if(!choices.some(([value])=>value===current)){
+      const currentOption=new Option(settingsEfforts[current]||settingsModelName(current),current,false,true);
+      currentOption.disabled=true;
+      options.unshift(currentOption);
+    }
+    field.replaceChildren(...options);
+    field.value=current;
+    field.disabled=!choices.length;
+  }
+  function settingsSelect(label,onChange){
+    const field=node('select');
+    if(label) field.setAttribute('aria-label',label);
+    field.onchange=()=>{onChange(field.value);updateSettings()};
+    return field;
+  }
+  function settingsDot(color){
+    const dot=node('i',null,'s-dot');
+    dot.style.setProperty('--role-color',color);
+    dot.setAttribute('aria-hidden','true');
+    return dot;
+  }
+  const modelOptions=()=>Object.keys(savedSettings.catalog).filter(model=>settingsLevels(model).length)
+    .map(model=>[model,settingsModelName(model)]);
+  const effortOptions=model=>settingsLevels(model).map(effort=>[effort,settingsEfforts[effort]]);
+  const roleOptions=Object.entries(settingsRoles).map(([role,[label]])=>[role,label]);
+  const settingsModelHints={};
+  function updateSettings(message){
+    const dirty=settingsDirty();
+    const modelChoices=modelOptions();
+    const hasCatalog=modelChoices.length>0;
+    settingsElement('editor').disabled=settingsBusy;
+    settingsElement('cancel').disabled=!dirty;
+    settingsElement('reset').disabled=!hasCatalog;
+    settingsElement('custom').textContent=draftSettings.profile==='custom'?'Пользовательский профиль'
+      :sameSettingsRoles(draftSettings.roles,savedSettings.profiles[draftSettings.profile])?'':'Изменён вручную';
+    for(const [role] of roleOptions){
+      const {model,effort}=draftSettings.roles[role];
+      const modelField=settingsElement('model-'+role);
+      const effortField=settingsElement('effort-'+role);
+      settingsOptions(modelField,modelChoices,model);
+      settingsOptions(effortField,effortOptions(model),effort);
+      settingsModelHints[role].update('О модели «'+settingsModelName(model)+'»',settingsModelGuide(model));
+    }
+    const counts={root:0,astra:0,sol:0,terra:0};
+    let invalidRoute=false;
+    for(const task of Object.keys(settingsTasks)){
+      const {role,effort}=draftSettings.routes[task];
+      const choice=draftSettings.roles[role];
+      const level=effort??choice.effort;
+      const model=settingsModelName(choice.model);
+      counts[role]++;
+      invalidRoute ||= effort!=null&&!settingsLevels(choice.model).includes(effort);
+      settingsOptions(settingsElement('level-'+task),effortOptions(choice.model),level);
+      settingsElement('detail-'+task).textContent=model+' · '+(settingsEfforts[level]||level).toLowerCase();
+    }
+    settingsElement('save').disabled=!hasCatalog||!dirty||invalidRoute;
+    const status=!hasCatalog?'Каталог моделей недоступен.':invalidRoute?'Выберите поддерживаемый уровень для каждой задачи.':dirty?'Есть несохранённые изменения.':'';
+    settingsElement('status').textContent=message||[status,sessionNotice].filter(Boolean).join(' ');
+    const bar=settingsElement('bar'),key=settingsElement('key');
+    bar.replaceChildren();
+    key.replaceChildren();
+    for(const [role,[label,color]] of Object.entries(settingsRoles)){
+      const count=counts[role];
+      if(count){
+        const segment=node('div');
+        segment.style.background=color;
+        segment.style.flexGrow=count;
+        bar.append(segment);
+      }
+      const entry=node('span');
+      entry.append(settingsDot(color),label+' · '+count);
+      key.append(entry);
+    }
+  }
+  function renderSettings(message){
+    closeSettingsHint();
+    const profiles=settingsElement('profiles'),roles=settingsElement('roles'),routes=settingsElement('routes');
+    profiles.replaceChildren();
+    roles.replaceChildren();
+    routes.replaceChildren();
+    for(const [profile,[label,hint]] of Object.entries(settingsProfiles)){
+      if(!savedSettings.profiles[profile])continue;
+      const button=node('button');
+      button.type='button';
+      button.setAttribute('aria-pressed',String(draftSettings.profile===profile));
+      button.append(node('b',label),node('small',hint));
+      button.disabled=!modelOptions().length;
+      button.onclick=()=>{
+        draftSettings.profile=profile;
+        draftSettings.roles=structuredClone(savedSettings.profiles[profile]);
+        for(const entry of profiles.children) entry.setAttribute('aria-pressed',String(entry===button));
+        updateSettings();
+      };
+      profiles.append(button);
+    }
+    for(const [role,[label,color]] of Object.entries(settingsRoles)){
+      const row=node('div',null,'s-grid'),name=node('strong');
+      name.append(settingsDot(color),label);
+      const model=settingsSelect('Модель · '+label,value=>{
+        const choice=draftSettings.roles[role];
+        choice.model=value;
+        if(!settingsLevels(value).includes(choice.effort))choice.effort=settingsLevels(value)[0];
+      });
+      model.id='settings-model-'+role;
+      const modelCell=node('div',null,'s-model');
+      const modelHint=settingsHint('model-'+role);
+      settingsModelHints[role]=modelHint;
+      modelCell.append(model,modelHint.wrapper);
+      const effort=settingsSelect('Усилие · '+label,value=>{draftSettings.roles[role].effort=value});
+      effort.id='settings-effort-'+role;
+      row.append(name,modelCell,effort);
+      roles.append(row);
+    }
+    for(const [task,[title,description]] of Object.entries(settingsTasks)){
+      const row=node('div',null,'s-route');
+      const caption=node('span',title),detail=node('small');
+      detail.id='settings-detail-'+task;
+      const hint=settingsHint(task);
+      hint.update('О задаче «'+title+'»',description);
+      caption.append(hint.wrapper,detail);
+      const role=settingsSelect('Роль · '+title,value=>{draftSettings.routes[task].role=value});
+      settingsOptions(role,roleOptions,draftSettings.routes[task].role);
+      const level=settingsSelect('Уровень размышления · '+title,value=>{draftSettings.routes[task].effort=value});
+      level.id='settings-level-'+task;
+      row.append(caption);
+      for(const [labelText,field] of [['Роль',role],['Уровень размышления',level]]){
+        const label=node('label');
+        label.append(node('small',labelText),field);
+        row.append(label);
+      }
+      routes.append(row);
+    }
+    updateSettings(message);
+  }
+  function acceptSettings(data,message){
+    savedSettings=data;
+    draftSettings=settingsDraft(data);
+    settingsMeta(data);
+    settingsElement('editor').hidden=false;
+    renderSettings(message);
+  }
+  async function settingsRequest(options){
+    const response=await fetch('/api/settings',{cache:'no-store',...options});
+    const data=await response.json();
+    if(!response.ok)throw Error(data.error||'Сервер настроек не ответил.');
+    return data;
+  }
+  async function loadSettings(){
+    if(savedSettings||settingsBusy)return;
+    const status=settingsElement('load');
+    status.hidden=false;
+    settingsElement('retry').hidden=true;
+    if(window.PLEXUS||window.PLEXUS_MCP||!/^https?:$/.test(location.protocol)){
+      status.textContent='Для изменения настроек откройте локальную панель проекта.';
+      return;
+    }
+    settingsBusy=true;
+    status.textContent='Загружаем настройки…';
+    try{
+      const data=await settingsRequest();
+      settingsBusy=false;
+      acceptSettings(data);
+      status.hidden=true;
+    }catch(error){
+      status.textContent='Не удалось загрузить настройки. '+error.message;
+      settingsElement('retry').hidden=false;
+    }finally{
+      settingsBusy=false;
+    }
+  }
+  async function saveSettings(reset){
+    if(settingsBusy)return;
+    const body=reset?{reset:true}:{...draftSettings};
+    body.revision=savedSettings.revision;
+    settingsBusy=true;
+    settingsElement('editor').disabled=true;
+    settingsElement('status').textContent=reset?'Сбрасываем настройки…':'Сохраняем настройки…';
+    try{
+      const data=await settingsRequest({
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-Plexus-Token':savedSettings.token},
+        body:JSON.stringify(body)
+      });
+      settingsBusy=false;
+      acceptSettings(data,(reset?'Заводские настройки восстановлены.':'Настройки сохранены.')+' '+sessionNotice);
+    }catch(error){
+      settingsBusy=false;
+      updateSettings('Не удалось применить настройки. '+error.message);
+    }
+  }
+  settingsElement('retry').onclick=loadSettings;
+  settingsElement('cancel').onclick=()=>{
+    draftSettings=settingsDraft(savedSettings);
+    renderSettings();
+  };
+  settingsElement('save').onclick=()=>void saveSettings(false);
+  settingsElement('reset').onclick=()=>{
+    const profile=settingsProfiles[savedSettings.defaults.profile]?.[0]||savedSettings.defaults.profile;
+    settingsElement('reset-note').textContent=`Вернутся профиль «${profile}» и исходные назначения этого проекта.`;
+    settingsDialog.returnValue='';
+    settingsDialog.showModal();
+  };
+  settingsDialog.onclose=()=>{if(settingsDialog.returnValue==='yes')void saveSettings(true)};
+
   window.renderPlexus=data=>{
     if(!Array.isArray(data?.epics))return;
     state=data;
@@ -728,7 +1176,7 @@ nav [aria-pressed=true]{color:var(--accent)}
     if(data.usage?.credits!=null) extra.push(['Оценка в кредитах',String(data.usage.credits)]);
     byId('token-details').replaceChildren(metrics([...breakdown(data.usage?.tokens),...extra]));
     byId('role-usage').replaceChildren(metrics(Object.entries(data.usage?.by_role||{}).map(([k,v])=>[k,total(v)])));
-    byId('config').replaceChildren(metrics([['Проект',data.project],['Версия',data.version],['Профиль',data.profile]]));
+    if(!savedSettings)settingsMeta(data);
   };
   const tabs=document.querySelectorAll('nav button');
   for(const t of tabs)t.onclick=()=>{
@@ -739,6 +1187,8 @@ nav [aria-pressed=true]{color:var(--accent)}
     if(/^https?:$/.test(location.protocol)&&!window.PLEXUS_MCP){
       history.replaceState(null,'','#'+t.getAttribute('aria-controls'));
     }
+    if(t.getAttribute('aria-controls')==='settings')void loadSettings();
+    else closeSettingsHint();
     scrollTo(0,0);
   };
   const openTab=()=>[...tabs].find(b=>b.getAttribute('aria-controls')===location.hash.slice(1))?.click();

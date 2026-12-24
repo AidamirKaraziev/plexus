@@ -30,7 +30,7 @@ class Installation(unittest.TestCase):
         for role, version in [('astra','6.3'), ('sol','6.2'), ('terra','6.1')]:
             agent = tomllib.loads((self.config.parent / 'agents' / (role+'.toml')).read_text())
             self.assertEqual((agent['name'], agent['model'], agent['model_reasoning_effort']),
-                             (role, f'gpt-{version}-{role}', 'low'))
+                             (role, f'gpt-{version}-{role}', 'medium' if role == 'sol' else 'low'))
 
     def test_preserve(self):
         self.rules.write_bytes(b'Local rules\r\n')

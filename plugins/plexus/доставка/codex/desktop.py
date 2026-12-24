@@ -20,7 +20,7 @@ def smoke_test():
         plan = project / ".claude/plan/roadmap.md"
         plan.parent.mkdir(parents=True)
         plan.write_text("## Сейчас\n- **E01 Проверка**\n", encoding="utf-8")
-        with server(lambda: snapshot(project)) as http:
+        with server(lambda: snapshot(project), project=project) as http:
             Thread(target=http.serve_forever, daemon=True).start()
             try:
                 url = f"http://127.0.0.1:{http.server_port}"
@@ -57,7 +57,7 @@ def main():
 
     try:
         read()
-        with server(read) as http:
+        with server(read, project=project) as http:
             url = f"http://127.0.0.1:{http.server_port}/"
             Thread(target=http.serve_forever, daemon=True).start()
             try:
