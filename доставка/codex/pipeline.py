@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import time
 from collections import Counter
 from datetime import datetime
@@ -188,6 +189,41 @@ def project_view(root, sessions, thread):
     return result
 
 
+def exclude_journal(root):
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--git-path", "info/exclude"], cwd=root,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False,
+        )
+    except FileNotFoundError:
+        return
+    if result.returncode:
+        return
+    exclude = root / os.fsdecode(result.stdout.rstrip(b"\r\n"))
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    pattern = f"/{MARKS}".encode()
+    lock = exclude.with_name(f"{exclude.name}.lock")
+    deadline = time.monotonic() + 5
+    while True:
+        try:
+            with lock.open("xb"):
+                pass
+            break
+        except FileExistsError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.05)
+    try:
+        with exclude.open("a+b") as stream:
+            stream.seek(0)
+            existing = stream.read()
+            if pattern not in existing.splitlines():
+                separator = b"\n" if existing and not existing.endswith(b"\n") else b""
+                stream.write(separator + pattern + b"\n")
+    finally:
+        lock.unlink()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("project", type=Path)
@@ -201,8 +237,11 @@ if __name__ == "__main__":
     target = root / MARKS
     if not target.resolve().is_relative_to(root):
         parser.error("Путь за пределами проекта")
-    target.parent.mkdir(exist_ok=True)
+    if args.stage == "stop" and not target.exists():
+        raise SystemExit(0)
     record = dict(thread=os.environ["CODEX_THREAD_ID"], at=time.time(),
                   stage=None if args.stage=="stop" else args.stage, goal=args.goal, jobs=dict(j.split("=",1) for j in args.job))
+    exclude_journal(root)
+    target.parent.mkdir(exist_ok=True)
     with target.open("a", encoding="utf-8") as f:
         print(json.dumps(record, ensure_ascii=False), file=f)

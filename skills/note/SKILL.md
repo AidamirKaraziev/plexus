@@ -4,9 +4,12 @@ description: Record one decision, one solved bug, one dead end or one reusable p
 version: 3.0.0
 ---
 
+Перед записью файлов выполни правила из `<корень Плексуса>/lib/запись.md`. Для режимов чтения это не даёт права на запись.
+
 # One note into the knowledge base
 
 Корень Плексуса — `${CLAUDE_PLUGIN_ROOT}`; в Codex и OpenCode не раскрывается — бери путь из строки контекста «корень Плексуса: …», а если её нет — папку на два уровня выше этого SKILL.md.
+Для команд ниже в Codex и OpenCode подставь определённый абсолютный корень вместо `${CLAUDE_PLUGIN_ROOT}`. В PowerShell перед путём к `python.cmd` ставь оператор вызова `&`.
 Язык — по `${CLAUDE_PLUGIN_ROOT}/lib/язык/правила.md`: шапка и заголовок заметки — полный уровень, тело — облегчённый.
 
 
@@ -42,7 +45,7 @@ preamble, no summing up afterwards. The headers stay Russian.
 1. Ask the guard:
 
    ```
-   python3 ${CLAUDE_PLUGIN_ROOT}/lib/vault.py
+   "${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/vault.py"
    ```
 
    It returns the vault path, the project name and the folder map. It refuses —
@@ -66,7 +69,7 @@ preamble, no summing up afterwards. The headers stay Russian.
 4. Check there is no such note already: `ls <vault>/<папка>/`. Names are
    statements, so the listing is enough. A close note exists — **update it**
    instead of creating a second. Optionally
-   `python3 ${CLAUDE_PLUGIN_ROOT}/lib/заметка.py --устаревшие <файл>` lists
+   `"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/заметка.py" --устаревшие <файл>` lists
    outdated candidates of the same area; show them and delete only after the
    user's «да».
 
@@ -74,7 +77,7 @@ preamble, no summing up afterwards. The headers stay Russian.
    date:
 
    ```
-   python3 ${CLAUDE_PLUGIN_ROOT}/lib/заметка.py --новая <вид> --имя "<утверждение>" --эпик <E..> --круг "<имя>"
+   "${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/заметка.py" --новая <вид> --имя "<утверждение>" --эпик <E..> --круг "<имя>"
    ```
 
    It writes the template, the line in the note list of `проект.md` and
@@ -86,7 +89,7 @@ preamble, no summing up afterwards. The headers stay Russian.
    script's. Then check:
 
    ```
-   python3 ${CLAUDE_PLUGIN_ROOT}/lib/заметка.py --проверить <файл>
+   "${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/заметка.py" --проверить <файл>
    ```
 
    Code 2 — a section is missing or empty: complete it and check again.

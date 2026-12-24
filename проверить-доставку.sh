@@ -89,6 +89,8 @@ if command -v codex >/dev/null; then
       m=$(missing "$CACHE"); n=$(count_skills "$CACHE")
       if [ -n "$m" ]; then fail codex "в установленной копии нет: $m"
       elif [ "$n" -ne 14 ]; then fail codex "скиллов в установленной копии $n, нужно 14"
+      elif ! python3 "$CACHE/доставка/codex/pilot.py" "$TMP" >/dev/null; then
+        fail codex "проверка загрузки замера Codex не прошла"
       elif ! python3 "$CACHE/доставка/codex/install.py" "$TMP" >/dev/null || ! python3 "$CACHE/доставка/codex/install.py" "$TMP" --check >/dev/null; then
         fail codex "проверка именованных агентов не прошла"
       else okh codex "14 скиллов, роли astra, sol, terra в пробном проекте"; fi

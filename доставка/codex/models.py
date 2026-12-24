@@ -14,11 +14,31 @@ ASTRA = "gpt-6.3-astra"
 SOL = "gpt-6.2-sol"
 TERRA = "gpt-6.1-terra"
 PROFILES = {
-    "balanced": ((ASTRA, "low"), (ASTRA, "low"), (SOL, "low"), (TERRA, "low")),
+    "balanced": ((ASTRA, "low"), (ASTRA, "low"), (SOL, "medium"), (TERRA, "low")),
     "economy": ((SOL, "low"), (ASTRA, "low"), (SOL, "low"), (TERRA, "low")),
     "quality": ((ASTRA, "high"), (ASTRA, "high"), (SOL, "high"), (TERRA, "medium")),
 }
 CATALOG_TIMEOUT = 15
+ROUTE_EFFORTS = ("low", "medium", "high")
+
+
+def validate_routes(routes, defaults, roles, catalog=None):
+    """Validate project task routes; inherited efforts follow resolved roles."""
+    if not isinstance(routes, dict) or routes.keys() != defaults.keys():
+        raise ValueError("routes должен содержать все задачи из распределения Plexus")
+    result = {}
+    for task in defaults:
+        route = routes[task]
+        if not isinstance(route, dict) or route.keys() != {"role", "effort"}:
+            raise ValueError(f"{task}: маршрут должен содержать role и effort")
+        role, effort = route["role"], route["effort"]
+        if role not in ROLES or (effort is not None and effort not in ROUTE_EFFORTS):
+            raise ValueError(f"{task}: неверная роль или уровень размышления")
+        model = roles[role]["model"]
+        if catalog is not None and effort is not None and effort not in catalog[model]:
+            raise ValueError(f"{task}: модель {model} не поддерживает уровень {effort}")
+        result[task] = {"role": role, "effort": effort}
+    return result
 
 
 def _read_responses(stdout, responses):

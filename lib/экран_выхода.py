@@ -5,7 +5,7 @@
 задача сделана, если в «Итоге» файла круга есть строка `✓  <имя задачи>`.
 
     python3 ${CLAUDE_PLUGIN_ROOT}/lib/экран_выхода.py --чеклист <круг> [--repo .]
-    python3 ${CLAUDE_PLUGIN_ROOT}/lib/экран_выхода.py --передача <круг> --из <черновик.md>
+    python3 ${CLAUDE_PLUGIN_ROOT}/lib/экран_выхода.py --передача <круг> --из <черновик.md|->
     python3 ${CLAUDE_PLUGIN_ROOT}/lib/экран_выхода.py --закрыть <круг>
     python3 ${CLAUDE_PLUGIN_ROOT}/lib/экран_выхода.py --журнал <круг> --статус закрыт|пауза [--сессия <id>]
     python3 ${CLAUDE_PLUGIN_ROOT}/lib/экран_выхода.py --вливание <круг> [--да]
@@ -40,13 +40,15 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from экран_старта import ПОСЛЕ, git, области_проекта, шапка, эпики, этапы  # noqa: E402
+from экран_старта import замер_codex, ПОСЛЕ, git, области_проекта, шапка, эпики, этапы  # noqa: E402
 from имя_файла import проверить  # noqa: E402
+from память_сессии import заменить_файл  # noqa: E402
 from vault import база_знаний  # noqa: E402
 
 РАЗДЕЛЫ_ПЕРЕДАЧИ = ["Сделано", "Остановились на", "Ждёт тебя", "Читать только", "Проверка",
                     "Рабочая копия", "Не повторять", "Первый шаг", "Продолжить"]
 МАКС_СТРОК = 5
+ЛИМИТ_STDIN = 64 * 1024
 
 
 # ---------- чтение ----------
@@ -149,13 +151,25 @@ def разобрать_черновик(текст: str) -> tuple[dict | None, s
     return {k: v for k, v in части.items() if v}, ""
 
 
-def передача(repo: Path, имя: str, черновик: Path) -> tuple[int, str]:
+def передача(repo: Path, имя: str, черновик: Path | None) -> tuple[int, str]:
     c, _, why = открыть(repo, имя)
     if not c:
         return 2, why
-    if not черновик.is_file():
-        return 1, f"нет черновика {черновик}"
-    части, why = разобрать_черновик(черновик.read_text(encoding="utf-8"))
+    try:
+        if черновик is None:
+            данные = sys.stdin.buffer.read(ЛИМИТ_STDIN + 1)
+            if len(данные) > ЛИМИТ_STDIN:
+                return 2, f"черновик не принят: размер stdin превышает {ЛИМИТ_STDIN} байт"
+            текст = данные.decode("utf-8")
+        else:
+            if not черновик.is_file():
+                return 1, f"нет черновика {черновик}"
+            текст = черновик.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        return 2, "черновик не принят: ожидается UTF-8"
+    except OSError as ошибка:
+        return 1, f"не удалось прочитать черновик: {ошибка}"
+    части, why = разобрать_черновик(текст)
     if части is None:
         return 2, f"черновик не принят: {why}"
     if not части:
@@ -166,8 +180,10 @@ def передача(repo: Path, имя: str, черновик: Path) -> tuple[i
         if k in части:
             out += [f"## {k}", *части[k], ""]
     цель = база_знаний(repo) / "передачи" / f"{имя}.md"
-    цель.parent.mkdir(parents=True, exist_ok=True)
-    цель.write_text("\n".join(out), encoding="utf-8")
+    try:
+        заменить_файл(цель, "\n".join(out).encode("utf-8"))
+    except OSError as ошибка:
+        return 1, f"не удалось сохранить передачу: {ошибка}"
     return 0, f"передача: {база_знаний(repo).name}/передачи/{имя}.md ({len(части)} разд.)"
 
 
@@ -321,6 +337,20 @@ def самопроверка() -> int:
         сверить("плохое имя: файла нет", (repo / "vault" / "передачи" / "плохо:имя.md").exists(), False)
         сверить("передача: нет черновика", передача(repo, "рабочий", repo / "нет.md")[0], 1)
 
+        def вызвать_передачу(ввод):
+            return subprocess.run(
+                [sys.executable, str(Path(__file__).resolve()), "--repo", str(repo),
+                 "--передача", "рабочий", "--из", "-"],
+                input=ввод, capture_output=True,
+            )
+
+        сверить("передача: stdin", вызвать_передачу(черн.read_bytes()).returncode, 0)
+        сохранено = пер.read_bytes()
+        сверить("передача: текст из stdin", "## Сделано\nа\n".encode() in сохранено, True)
+        for ввод in (b"", b" \n", b"\xff", b"x" * (ЛИМИТ_STDIN + 1)):
+            сверить("передача: отказ stdin", вызвать_передачу(ввод).returncode, 2)
+            сверить("передача: после отказа stdin", пер.read_bytes(), сохранено)
+
         # журнал
         код, _ = журнал(repo, "рабочий", "пауза")
         сверить("журнал: код", код, 0)
@@ -416,7 +446,8 @@ def main() -> int:
     ap.add_argument("--самопроверка", action="store_true")
     ap.add_argument("--чеклист", metavar="КРУГ")
     ap.add_argument("--передача", metavar="КРУГ")
-    ap.add_argument("--из", dest="из", metavar="ЧЕРНОВИК.md")
+    ap.add_argument("--из", dest="из", metavar="ЧЕРНОВИК.md|-",
+                    help="прочитать черновик из файла или stdin (-)")
     ap.add_argument("--закрыть", metavar="КРУГ")
     ap.add_argument("--журнал", metavar="КРУГ")
     ap.add_argument("--вливание", metavar="КРУГ")
@@ -435,24 +466,29 @@ def main() -> int:
         print("нужна ровно одна команда: --чеклист | --передача --из | --закрыть | --журнал --статус | --вливание")
         return 1
     if args.передача and not args.из:
-        print("--передача требует --из <черновик.md>")
+        print("--передача требует --из <черновик.md|->")
         return 1
     if args.журнал and not args.статус:
         print("--журнал требует --статус закрыт|пауза")
         return 1
     if not (repo / ".claude" / "plan" / "roadmap.md").exists():
-        print("нет .claude/plan/roadmap.md — запусти /plexus:init")
+        print("НЕТ_ПЛАНА — сохрани итог сессии без круга")
         return 1
     if args.чеклист:
         код, текст = чеклист(repo, args.чеклист)
     elif args.передача:
-        код, текст = передача(repo, args.передача, Path(args.из))
+        черновик = None if args.из == "-" else Path(args.из)
+        код, текст = передача(repo, args.передача, черновик)
     elif args.закрыть:
         код, текст = закрыть(repo, args.закрыть)
+        if not код:
+            замер_codex(repo, "close", args.закрыть)
     elif args.вливание:
         код, текст = вливание(repo, args.вливание, args.да)
     else:
         код, текст = журнал(repo, args.журнал, args.статус, args.сессия)
+        if not код and args.статус == "пауза":
+            замер_codex(repo, "pause", args.журнал)
     print(текст)
     return код
 

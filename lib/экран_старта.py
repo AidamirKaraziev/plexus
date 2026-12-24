@@ -16,6 +16,7 @@
 Круг открыт: `статус: утверждено` и не все `### `-задачи стоят строкой `✓  <имя>` в «Итоге».
 """
 import argparse
+import os
 import json
 import re
 import subprocess
@@ -26,11 +27,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ownership import Ownership  # noqa: E402
-from counters import EPIC, stages  # noqa: E402
+from counters import EPIC, epic_area, stages  # noqa: E402
 from streams import ТИП_ЭПИКА, project_type  # noqa: E402
 from заметка import тупики  # noqa: E402
 from vault import база_знаний  # noqa: E402
 import ветка_задачи  # noqa: E402
+import память_сессии  # noqa: E402
 
 РАЗДЕЛЫ = {"## Сейчас": "Сейчас", "## Дальше": "Дальше", "## Потом": "Потом"}
 МЕСЯЦЫ = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
@@ -111,8 +113,7 @@ def эпики(repo: Path) -> list[dict]:
         mt = ТИП_ЭПИКА.search(line)
         out.append({"id": eid, "name": name, "section": section,
                     "тип": (mt.group(1) if mt else "") or ptype,
-                    "area": next((p.strip() for p in reversed(line.split(" · ")[1:])
-                                  if re.fullmatch(r"[a-z]+(?:\+[a-z]+)*", p.strip())), ""),
+                    "area": epic_area(line),
                     "plan": files[0] if files else None})
     return out
 
@@ -375,7 +376,9 @@ def отрисовать(модель: dict, now: datetime, ветка: str, с�
     out = [f"ПЛАН  {модель['проект']} · {ветка} · {now.day} {МЕСЯЦЫ[now.month - 1]}"]
     if строка_задачи:
         out.append(строка_задачи)
-    if not rows:
+    if подсказка := подготовка(модель, "auto"):
+        out.append(подсказка)
+    elif not rows:
         out.append("Нет своих работ в очереди. Проверьте авторов эпиков в /plexus:start panel."
                    if модель.get("почта") else "Настройте git config user.email для выбора своей работы.")
     for left, cnt, marks in rows:
@@ -446,6 +449,18 @@ def снять(repo: Path, имя: str, now: datetime) -> tuple[int, str]:
     return 0, f"замок на круг «{имя}» снят"
 
 
+def подготовка(модель: dict, цель: str) -> str:
+    if модель["узлы"] or "показ" not in модель:
+        return ""
+    if not модель["назначения"]:
+        return "ПРОВЕРИТЬ_ПЛАН — нет распознанных эпиков"
+    for e in модель["показ"]:
+        if (e["назначение"]["mine"] and e["section"] == "Сейчас" and not e["plan"]
+                and (цель == "auto" or цель.partition("-")[0] == e["id"])):
+            return f"НУЖНЫ_ЭТАПЫ — {e['id']}"
+    return ""
+
+
 def выбрать(модель: dict, цель: str) -> tuple[int, str]:
     """auto | E<nn> | E<nn>-S<nn> → строка `круг «имя»` / `этап E29-S10`. Занятый круг не выбирается."""
     m = re.fullmatch(r"(E\d+)(?:-(S\d+))?", цель)
@@ -465,6 +480,8 @@ def выбрать(модель: dict, цель: str) -> tuple[int, str]:
         ответ = ([max(круги, key=lambda c: sum(t["done"] for t in c["tasks"]) / len(c["tasks"]))] if круги
                  else этапы_[:1] or свободные[:1])
     if not ответ:
+        if подсказка := подготовка(модель, цель):
+            return 2, подсказка
         назначение = модель.get("назначения", {}).get(цель.partition("-")[0])
         причина = (причина_отказа(назначение) if назначение and not назначение["mine"]
                    else "нет доступных кругов или этапов")
@@ -768,6 +785,22 @@ def самопроверка() -> int:
         return 1 if bad else 0
 
 
+def замер_codex(repo: Path, действие: str, имя: str) -> None:
+    if not os.environ.get("CODEX_THREAD_ID") or not (repo / ".claude/plan/E55-язык-базы-знаний.md").is_file():
+        return
+    скрипт = Path(__file__).resolve().parents[1] / "доставка/codex/pilot.py"
+    try:
+        cmd = [sys.executable, str(скрипт), str(repo), f"--{действие}={имя}"]
+        if действие == "open":
+            cmd.append("--from-lock")
+        result = subprocess.run(cmd,
+                                timeout=30, check=True, stdout=subprocess.PIPE, text=True)
+        if действие == "close" and "Круг не зачтён." in result.stdout:
+            print(result.stdout.strip(), file=sys.stderr)
+    except (OSError, subprocess.SubprocessError):
+        print("Не удалось обновить замер Codex", file=sys.stderr)
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -783,7 +816,7 @@ def main() -> int:
         return самопроверка()
     repo = Path(args.repo).resolve()
     if not (repo / ".claude" / "plan" / "roadmap.md").exists():
-        print("нет .claude/plan/roadmap.md — запусти /plexus:init")
+        print("НЕТ_ПЛАНА — требуется автоматическая инициализация")
         return 1
     now = datetime.now()
     for флаг, действие in ((args.взять, lambda x: взять(repo, x, now)), (args.снять, lambda x: снять(repo, x, now)),
@@ -791,8 +824,13 @@ def main() -> int:
                            (args.выбрать, lambda x: выбрать(собрать(repo, now), x))):
         if флаг:
             код, текст = действие(флаг)
+            if not код and args.взять:
+                замер_codex(repo, "open", args.взять)
             print(текст)
             return код
+    итог = память_сессии.сводка(repo)
+    if итог:
+        print("\n".join(итог), end="\n\n")
     print(отрисовать(собрать(repo, now), now, git(repo, "rev-parse", "--abbrev-ref", "HEAD") or "—", строка_ветки(repo)))
     return 0
 

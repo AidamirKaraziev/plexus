@@ -9,7 +9,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from panel import MIME, URI, server
+from panel import MIME, SETTINGS_LIMIT, URI, server
 from state import HERE, snapshot
 
 
@@ -65,6 +65,14 @@ class PanelTests(unittest.TestCase):
             "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
         )
 
+    def test_imports_without_fcntl(self):
+        completed = subprocess.run(
+            [sys.executable, "-c", "import sys\nsys.modules['fcntl'] = None\n"
+             "import panel\nimport pilot\nimport pilot_report"],
+            cwd=HERE, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
     def assert_projected(self, data):
         self.assertEqual(data["project"], self.project.name)
         self.assertEqual(data["profile"], "balanced")
@@ -89,6 +97,47 @@ class PanelTests(unittest.TestCase):
         for private in (str(self.base), self.thread, "TRANSCRIPT_SECRET", "CONFIG_SECRET",
                         "ROLE_SECRET", "PRIVATE_STAGE_NOTE"):
             self.assertNotIn(private, output)
+
+    def test_stage_criterion_and_dependencies(self):
+        self.write(".claude/plan/E49-49.md", """
+     готово, когда: PRIVATE_BEFORE_STAGE
+- [x] S01 Первый · lib · PRIVATE_INLINE_NOTE
+     готово, когда: тесты проходят
+     на обеих системах
+     Заметка: PRIVATE_AFTER_CRITERION
+- [ ] S02 ~~Снятый~~
+     готово, когда: PRIVATE_REMOVED_STAGE
+     Блокер: PRIVATE_REMOVED_BLOCKER
+- [ ] T4 Задача вне этапов
+     готово, когда: PRIVATE_NON_STAGE
+- [ ] S03 Доставка · после S01, S02 и E33-S02 · PRIVATE_DEP_NOTE
+     Готово, когда пакет опубликован
+- [ ] S04 Без метаданных
+## Заметки
+     готово, когда: PRIVATE_OUTSIDE_STAGE
+""")
+        stages = snapshot(self.project)["epics"][0]["stages"]
+        self.assertEqual(stages, [
+            {"id": "E49-S01", "title": "Первый", "done": True,
+             "criterion": "тесты проходят на обеих системах"},
+            {"id": "E49-S03", "title": "Доставка", "done": False,
+             "after": ["E49-S01", "E49-S02", "E33-S02"], "criterion": "пакет опубликован"},
+            {"id": "E49-S04", "title": "Без метаданных", "done": False},
+        ])
+
+    def test_github_login_by_local_alias_only(self):
+        def git(*args):
+            subprocess.run(["git", "-C", str(self.project), *args], check=True, capture_output=True)
+        git("init", "-q")
+        git("config", "user.name", "Same Name")
+        git("config", "user.email", "old@example.test")
+        git("add", ".claude/plan")
+        git("commit", "-qm", "Initial plan")
+        git("config", "user.email", "now@example.test")
+        git("config", "--add", "plexus.identityAlias", "now@example.test 123+CaseName@users.noreply.github.com")
+        self.assertNotIn("nickname", snapshot(self.project)["epics"][0]["ownership"])
+        git("config", "--add", "plexus.identityAlias", "now@example.test old@example.test")
+        self.assertEqual(snapshot(self.project)["epics"][0]["ownership"]["nickname"], "CaseName")
 
     def test_epic_author_from_git(self):
         def git(*args):
@@ -241,6 +290,106 @@ class PanelTests(unittest.TestCase):
         self.assertNotIn(str(self.base), completed.stdout)
         for error in errors:
             self.assertIn("error", error)
+
+    def settings_server(self, catalog):
+        self.enterContext(patch("panel.discover", side_effect=lambda: dict(catalog)))
+        httpd = self.enterContext(server(lambda: snapshot(self.project), project=self.project))
+        worker = threading.Thread(target=httpd.serve_forever)
+        worker.start()
+        self.addCleanup(worker.join)
+        self.addCleanup(httpd.shutdown)
+        origin = f"http://127.0.0.1:{httpd.server_port}"
+
+        def request(method="GET", body=None, headers=None):
+            connection = HTTPConnection("127.0.0.1", httpd.server_port, timeout=3)
+            try:
+                if isinstance(body, dict):
+                    body = json.dumps(body)
+                connection.request(method, "/api/settings", body=body, headers=headers or {})
+                response = connection.getresponse()
+                self.assertEqual(response.getheader("Cache-Control"), "no-store")
+                return response.status, json.loads(response.read())
+            finally:
+                connection.close()
+
+        status, settings = request()
+        self.assertEqual(status, 200)
+        headers = {"Origin": origin, "X-Plexus-Token": settings["token"],
+                   "Content-Type": "application/json"}
+        return request, settings, headers
+
+    def test_settings_apply_reset_and_stale_request(self):
+        for args in (("init", "-qb", "feature"), ("config", "user.name", "Local Author"),
+                     ("config", "user.email", "author@example.test")):
+            subprocess.run(["git", "-C", str(self.project), *args], check=True, capture_output=True)
+        catalog = {"available-model": ["low", "medium"]}
+        request, original, headers = self.settings_server(catalog)
+        self.assertEqual({key: original[key] for key in ("project", "branch", "name", "email")},
+                         {"project": "project", "branch": "feature", "name": "Local Author",
+                          "email": "author@example.test"})
+        self.assertEqual(set(original), {"project", "version", "branch", "name", "email", "profile",
+                                        "roles", "routes", "catalog", "profiles", "defaults",
+                                        "token", "revision"})
+        self.assertNotIn("CONFIG_SECRET", json.dumps(original))
+        self.assertEqual(original["catalog"], catalog)
+        self.assertEqual(original["routes"]["delphi"]["role"], "root")
+        self.assertEqual(original["defaults"]["routes"]["delphi"]["role"], "sol")
+        roles = {role: {"model": "available-model", "effort": "low"} for role in original["roles"]}
+        routes = {**original["routes"], "delphi": {"role": "sol", "effort": "medium"}}
+        body = {"profile": "custom", "roles": roles, "routes": routes, "revision": original["revision"]}
+
+        def installer(project, *, profile, overrides, routes, catalog):
+            self.assertEqual(project, self.project)
+            settings = {"profile": profile, "roles": overrides or original["defaults"]["roles"],
+                        "routes": routes, "budget": 50}
+            self.write(".codex/plexus.json", json.dumps(settings))
+
+        with patch("panel.install", side_effect=installer) as apply:
+            status, updated = request("POST", body, headers)
+            self.assertEqual(status, 200)
+            self.assertEqual(updated["roles"], roles)
+            self.assertEqual(updated["routes"], routes)
+            self.assertEqual(updated["profile"], "custom")
+            self.assertNotEqual(updated["revision"], original["revision"])
+            self.assertEqual(request()[1], updated)
+            self.assertEqual(request("POST", body, headers)[0], 409)
+            apply.assert_called_once_with(self.project, profile="custom", overrides=roles,
+                                         routes=routes, catalog=catalog)
+            status, reset = request("POST", {"reset": True, "revision": updated["revision"]}, headers)
+            self.assertEqual(status, 200)
+            self.assertEqual({key: reset[key] for key in original["defaults"]}, original["defaults"])
+            self.assertEqual(apply.call_count, 2)
+
+    def test_settings_rejects_unsafe_requests_and_missing_catalog(self):
+        catalog = {"available-model": ["low"]}
+        request, original, headers = self.settings_server(catalog)
+        reset = {"reset": True, "revision": original["revision"]}
+        with patch("panel.install") as apply:
+            for body, request_headers, expected in (
+                (reset, {**headers, "Host": "attacker.invalid"}, 403),
+                (reset, {**headers, "Origin": "http://attacker.invalid"}, 403),
+                (reset, {**headers, "Origin": "null"}, 403),
+                (reset, {**headers, "Sec-Fetch-Site": "cross-site"}, 403),
+                (reset, {**headers, "X-Plexus-Token": "invalid"}, 403),
+                (reset, {**headers, "Content-Type": "text/plain"}, 415),
+                ("[" + " " * SETTINGS_LIMIT, headers, 413),
+                ("{", headers, 400),
+                ({**reset, "email": "other@example.test"}, headers, 400),
+                ({"reset": 1, "revision": original["revision"]}, headers, 400),
+                ({"profile": "balanced", "roles": original["roles"], "routes": {},
+                  "revision": original["revision"]}, headers, 400),
+            ):
+                with self.subTest(expected=expected, headers=request_headers):
+                    status, payload = request("POST", body, request_headers)
+                    self.assertEqual(status, expected)
+                    self.assertIsInstance(payload["error"], str)
+            self.assertEqual(request(headers={"Origin": "http://attacker.invalid"})[0], 403)
+            self.assertEqual(request(headers={"Host": "attacker.invalid"})[0], 403)
+            with patch("panel.discover", side_effect=ValueError("CLI unavailable")):
+                self.assertEqual(request()[1]["catalog"], {})
+                self.assertEqual(request("POST", reset, headers)[0], 503)
+            apply.assert_not_called()
+        self.assertEqual(request()[1]["revision"], original["revision"])
 
 
 if __name__ == "__main__":

@@ -1,10 +1,13 @@
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
-from pipeline import duration, measure, project_view
+from pipeline import MARKS, duration, measure, project_view
 
 
 EPOCH = 1735689600
@@ -37,6 +40,42 @@ class PipelineTests(unittest.TestCase):
         path = self.directory / f"rollout-{name}.jsonl"
         path.write_text("".join(json.dumps(item) + "\n" for item in rows), encoding="utf-8")
         return path
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.directory)
+
+    def mark(self, stage):
+        subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("pipeline.py").resolve()),
+             str(self.directory), stage],
+            env=dict(os.environ, CODEX_THREAD_ID="test-thread"), check=True,
+        )
+
+    def test_stage_and_stop_keep_journal_out_of_git_status(self):
+        self.git("init", "--quiet")
+        exclude = self.directory / os.fsdecode(
+            self.git("rev-parse", "--git-path", "info/exclude").rstrip(b"\r\n")
+        )
+        exclude.write_bytes(b"# user setting\n/local-file")
+        self.mark("E50-S01")
+        self.assertEqual(self.git("status", "--short", "-uall"), b"")
+        self.mark("stop")
+        self.assertEqual(self.git("status", "--short", "-uall"), b"")
+        self.assertEqual(exclude.read_bytes(), b"# user setting\n/local-file\n/.codex/pipeline.jsonl\n")
+        records = [json.loads(line) for line in (self.directory / MARKS).read_text().splitlines()]
+        self.assertEqual([record["stage"] for record in records], ["E50-S01", None])
+
+    def test_stop_without_stage_creates_no_journal(self):
+        self.git("init", "--quiet")
+        self.mark("stop")
+        self.assertFalse((self.directory / MARKS).parent.exists())
+        self.assertEqual(self.git("status", "--short", "-uall"), b"")
+
+    def test_stage_and_stop_work_outside_git(self):
+        self.mark("E50-S01")
+        self.mark("stop")
+        records = (self.directory / MARKS).read_text().splitlines()
+        self.assertEqual([json.loads(record)["stage"] for record in records], ["E50-S01", None])
 
     def test_existing_session_subtracts_last_counter_before_window(self):
         path = self.rollout(

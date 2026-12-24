@@ -4,9 +4,12 @@ description: Show the project's knowledge base on one screen — which folders e
 version: 1.0.0
 ---
 
+Перед записью файлов выполни правила из `<корень Плексуса>/lib/запись.md`. Для режимов чтения это не даёт права на запись.
+
 # Карта базы знаний
 
 Корень Плексуса — `${CLAUDE_PLUGIN_ROOT}`; в Codex и OpenCode не раскрывается — бери путь из строки контекста «корень Плексуса: …», а если её нет — папку на два уровня выше этого SKILL.md.
+Для команд ниже в Codex и OpenCode подставь определённый абсолютный корень вместо `${CLAUDE_PLUGIN_ROOT}`. В PowerShell перед путём к `python.cmd` ставь оператор вызова `&`.
 
 Budget for one call: **no more than 2k tokens**. That holds because the guard
 returns the folders and the counts already computed, and no note is ever opened.
@@ -16,8 +19,8 @@ Speak Russian to the user throughout.
 ## Read exactly this
 
 ```
-python3 ${CLAUDE_PLUGIN_ROOT}/lib/vault.py
-head -12 $(python3 ${CLAUDE_PLUGIN_ROOT}/lib/vault.py --path)/проект.md
+"${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/vault.py"
+head -12 "$("${CLAUDE_PLUGIN_ROOT}/lib/python.cmd" "${CLAUDE_PLUGIN_ROOT}/lib/vault.py" --path)/проект.md"
 ```
 
 The guard refused — show the refusal word for word and stop. There is nothing

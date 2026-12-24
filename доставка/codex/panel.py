@@ -1,17 +1,23 @@
-"""Read-only local panel and stdio MCP Apps adapter. Never accept paths from tools."""
+"""Local project panel and read-only stdio MCP Apps adapter."""
 import argparse
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 import re
 from pathlib import Path
+import secrets
 import sys
+from threading import Lock
 from urllib.parse import urlsplit
 
-from state import HERE, VERSION, snapshot
+from install import DEFAULT_ROUTES, LEGACY_ROUTES, install
+from models import PROFILES, ROLES, discover, validate_routes
+from state import HERE, VERSION, git, snapshot
 
 URI = "ui://plexus/project.html"
 MIME = "text/html;profile=mcp-app"
+SETTINGS_LIMIT = 16 * 1024
 BRIDGE = """<script>
 window.PLEXUS_MCP = true;
 const send = data => parent.postMessage({jsonrpc:'2.0',...data}, '*');
@@ -88,11 +94,98 @@ def serve_mcp(read):
         print(json.dumps({"jsonrpc":"2.0","id":rid,**response}), flush=True)
 
 
-def server(read, port=0):
+def settings_file(project):
+    path = project / ".codex/plexus.json"
+    if path.resolve() != path or path.is_symlink() or path.parent.is_symlink():
+        raise ValueError("Настройки проекта не должны быть ссылками")
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        return None, sha256(b"").hexdigest()
+    settings = json.loads(raw)
+    if not isinstance(settings, dict):
+        raise ValueError("Ожидался JSON-объект в .codex/plexus.json")
+    return settings, sha256(raw).hexdigest()
+
+
+def model_catalog():
+    try:
+        return discover()
+    except (OSError, ValueError):
+        return {}
+
+
+def settings_view(project, token, catalog, settings, revision):
+    profiles = {
+        profile: {role: {"model": model, "effort": effort}
+                  for role, (model, effort) in zip(ROLES, choices)}
+        for profile, choices in PROFILES.items()
+    }
+    defaults = {"profile": "balanced", "roles": profiles["balanced"], "routes": DEFAULT_ROUTES}
+    routes = LEGACY_ROUTES if settings is not None else DEFAULT_ROUTES
+    settings = settings or {}
+    profile = settings.get("profile", defaults["profile"])
+    roles = settings.get("roles", profiles.get(profile, defaults["roles"]))
+    routes = settings.get("routes", routes)
+    settings_choices({"profile": profile, "roles": roles, "routes": routes, "revision": revision})
+    try:
+        branch = git(project, "branch", "--show-current")
+        name = git(project, "config", "--get", "user.name")
+        email = git(project, "config", "--get", "user.email")
+    except FileNotFoundError:
+        branch = name = email = ""
+    return dict(project=project.name, version=VERSION, branch=branch, name=name, email=email,
+                profile=profile, roles=roles, routes=routes, catalog=catalog, profiles=profiles,
+                defaults=defaults, token=token, revision=revision)
+
+
+def settings_choices(body):
+    if not isinstance(body, dict) or not isinstance(body.get("revision"), str):
+        raise ValueError("Укажите ревизию настроек")
+    if set(body) == {"reset", "revision"} and body["reset"] is True:
+        return "balanced", None, DEFAULT_ROUTES
+    if set(body) != {"profile", "roles", "routes", "revision"}:
+        raise ValueError("Укажите profile, roles и routes либо reset")
+    profile, roles, routes = (body[key] for key in ("profile", "roles", "routes"))
+    if profile not in (*PROFILES, "custom"):
+        raise ValueError("Неизвестный профиль")
+    if not isinstance(roles, dict) or set(roles) != set(ROLES):
+        raise ValueError("Укажите настройки всех ролей")
+    for role, choice in roles.items():
+        if (not isinstance(choice, dict) or set(choice) != {"model", "effort"}
+                or not all(isinstance(value, str) and value for value in choice.values())):
+            raise ValueError(f"{role}: укажите модель и уровень размышления")
+    return profile, roles, validate_routes(routes, DEFAULT_ROUTES, roles)
+
+
+def server(read, port=0, *, project=None):
+    project = project.resolve(strict=True) if project is not None else None
+    token = secrets.token_urlsafe(32)
+    write_lock = Lock()
+
     class Handler(BaseHTTPRequestHandler):
+        @property
+        def local_host(self):
+            return f"127.0.0.1:{self.server.server_port}"
+
+        def local_request(self):
+            return (self.headers.get_all("Host") == [self.local_host]
+                    and self.headers.get("Sec-Fetch-Site") != "cross-site")
+
         def do_GET(self):
             path = urlsplit(self.path).path
-            if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}" or self.headers.get("Sec-Fetch-Site") == "cross-site":
+            if path == "/api/settings" and project is not None:
+                origins = self.headers.get_all("Origin")
+                if not self.local_request() or origins not in (None, [f"http://{self.local_host}"]):
+                    return self.settings_error(403, "Требуется локальная панель проекта")
+                try:
+                    catalog = model_catalog()
+                    with write_lock:
+                        view = settings_view(project, token, catalog, *settings_file(project))
+                except (ValueError, OSError, TypeError):
+                    return self.settings_error(500, "Настройки проекта недоступны")
+                return self.json_response(200, view)
+            if not self.local_request():
                 return self.send_error(403)
             if path == "/":
                 mime, body = "text/html", html()
@@ -103,8 +196,61 @@ def server(read, port=0):
                     return self.send_error(500,"Project state unavailable")
             else:
                 return self.send_error(404)
+            self.respond(200, mime, body)
+
+        def do_POST(self):
+            if urlsplit(self.path).path != "/api/settings" or project is None:
+                return self.send_error(404)
+            tokens = self.headers.get_all("X-Plexus-Token", [])
+            if (not self.local_request()
+                    or self.headers.get_all("Origin") != [f"http://{self.local_host}"]
+                    or len(tokens) != 1
+                    or not secrets.compare_digest(tokens[0].encode("utf-8"), token.encode("ascii"))):
+                return self.settings_error(403, "Требуется локальная панель проекта и токен настроек")
+            if (len(self.headers.get_all("Content-Type", [])) != 1
+                    or self.headers.get_content_type() != "application/json"):
+                return self.settings_error(415, "Ожидается application/json")
+            lengths = self.headers.get_all("Content-Length", [])
+            if ("Transfer-Encoding" in self.headers or len(lengths) != 1
+                    or not re.fullmatch(r"[0-9]+", lengths[0])):
+                return self.settings_error(400, "Укажите размер JSON в Content-Length")
+            size = lengths[0].lstrip("0") or "0"
+            if len(size) > len(str(SETTINGS_LIMIT)) or int(size) > SETTINGS_LIMIT:
+                return self.settings_error(413, "Слишком большой JSON")
+            try:
+                self.connection.settimeout(5)
+                raw = self.rfile.read(int(size))
+                if len(raw) != int(size):
+                    raise ValueError("Неполный JSON")
+                body = json.loads(raw.decode("utf-8"))
+                profile, roles, routes = settings_choices(body)
+            except (TimeoutError, RecursionError, ValueError):
+                return self.settings_error(400, "Проверьте JSON с настройками проекта")
+            catalog = model_catalog()
+            try:
+                with write_lock:
+                    _, revision = settings_file(project)
+                    if body["revision"] != revision:
+                        return self.settings_error(409, "Настройки изменились. Откройте настройки снова")
+                    if not catalog:
+                        return self.settings_error(503, "Каталог моделей Codex недоступен")
+                    install(project, profile=profile, overrides=roles, routes=routes, catalog=catalog)
+                    view = settings_view(project, token, catalog, *settings_file(project))
+            except ValueError as error:
+                return self.settings_error(400, str(error))
+            except OSError:
+                return self.settings_error(500, "Не удалось применить настройки проекта")
+            return self.json_response(200, view)
+
+        def settings_error(self, status, message):
+            self.json_response(status, {"error": message})
+
+        def json_response(self, status, body):
+            self.respond(status, "application/json", json.dumps(body, ensure_ascii=False))
+
+        def respond(self, status, mime, body):
             data = body.encode()
-            self.send_response(200)
+            self.send_response(status)
             self.send_header("Content-Type",mime+"; charset=utf-8")
             self.send_header("Content-Length",str(len(data)))
             self.send_header("Cache-Control","no-store")
@@ -138,6 +284,6 @@ if __name__ == "__main__":
     elif args.mcp:
         serve_mcp(read)
     else:
-        with server(read,args.port) as httpd:
+        with server(read, args.port, project=root) as httpd:
             print(f"http://127.0.0.1:{httpd.server_port}/",flush=True)
             httpd.serve_forever()

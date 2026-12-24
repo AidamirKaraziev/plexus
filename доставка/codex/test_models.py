@@ -1,4 +1,5 @@
 import os
+import shlex
 from pathlib import Path
 import sys
 import tempfile
@@ -13,7 +14,10 @@ class CatalogTests(unittest.TestCase):
     def discover_with_cli(self, script):
         with tempfile.TemporaryDirectory() as directory:
             cli = Path(directory) / "fixture codex"
-            cli.write_text(f"#!{sys.executable}\n" + textwrap.dedent(script), encoding="utf-8")
+            fixture = Path(directory) / "fixture.py"
+            fixture.write_text(textwrap.dedent(script), encoding="utf-8")
+            cli.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(fixture))} "$@"\n',
+                           encoding="utf-8")
             cli.chmod(0o700)
             return discover(os.fspath(cli))
 

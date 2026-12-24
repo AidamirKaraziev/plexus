@@ -1,0 +1,30 @@
+#!/bin/sh
+# Git-хук учёта: после коммита дописывает хвост в ledger через плагин plexus.
+# Плагин ищем в реестре установленных плагинов Claude Code; нет плагина
+# или в нём нет lib/ledger_commit.py — молча выходим, коммит не ломаем.
+reg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json"
+[ -f "$reg" ] || exit 0
+# Git hooks must never install software or wait for a download.
+runtime=${PLEXUS_RUNTIME_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/plexus/runtime}
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) runtime=${PLEXUS_RUNTIME_HOME:-$LOCALAPPDATA/Plexus/runtime} ;;
+esac
+for python in "$runtime"/*/bin/python3 "$runtime"/*/python.exe python3 python; do
+  "$python" -I -c 'import tomllib' >/dev/null 2>&1 && break
+done
+plugin=$("$python" -I - "$reg" <<'PY' 2>/dev/null
+import json, sys
+try:
+    data = json.load(open(sys.argv[1]))
+    for key, items in data.get("plugins", {}).items():
+        if key.split("@")[0] == "plexus" and items:
+            print(items[0]["installPath"])
+            break
+except Exception:
+    pass
+PY
+)
+script="$plugin/lib/ledger_commit.py"
+[ -n "$plugin" ] && [ -f "$script" ] || exit 0
+"$python" "$script" "$(git rev-parse --short HEAD)"
+exit 0

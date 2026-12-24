@@ -1,0 +1,100 @@
+name: Plexus runtime
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['доставка/codex/**', 'lib/**', 'VERSION', '.github/workflows/runtime.yml']
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths: ['доставка/codex/**', 'lib/**', 'VERSION', '.github/workflows/runtime.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            arch: AMD64
+          - os: macos-15
+            arch: arm64
+          - os: ubuntu-22.04
+            arch: x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PLEXUS_MANAGED_PYTHON: '1'
+      EXPECTED_MACHINE: ${{ matrix.arch }}
+      PYTHONUTF8: '1'
+      CHECK_RUNTIME: >-
+        import os, platform, sys; from pathlib import Path;
+        assert sys.version_info[:3] == (3, 12, 16), sys.version;
+        assert platform.machine() == os.environ['EXPECTED_MACHINE'], platform.machine();
+        executable = Path(sys.executable).resolve();
+        runtime_home = Path(os.environ['PLEXUS_RUNTIME_HOME']).resolve();
+        assert executable.is_relative_to(runtime_home), executable;
+        print(executable)
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set an empty runtime directory with spaces and Cyrillic
+        shell: bash
+        run: |
+          runtime_home="$RUNNER_TEMP/Среда Плексуса"
+          mkdir "$runtime_home"
+          printf 'PLEXUS_RUNTIME_HOME=%s\n' "$runtime_home" >> "$GITHUB_ENV"
+
+      - name: Install and verify managed Python on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & .\lib\python.cmd -c $env:CHECK_RUNTIME
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install and verify managed Python on Unix
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          sh lib/python.cmd -c "$CHECK_RUNTIME"
+
+      - name: Reuse the cached runtime with the download proxy blocked on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          HTTPS_PROXY: http://127.0.0.1:1
+          NO_PROXY: ''
+        run: |
+          & .\lib\python.cmd -c $env:CHECK_RUNTIME
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $state = & .\lib\python.cmd доставка/codex/state.py . --brief
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not ($state | ConvertFrom-Json).project) { throw 'Missing project in state output' }
+          $html = Join-Path $env:RUNNER_TEMP 'Снимок Плексуса.html'
+          & .\lib\python.cmd доставка/codex/panel.py . --export $html
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -LiteralPath $html -Pattern 'window.PLEXUS=' -SimpleMatch -Quiet)) {
+            throw 'Missing project data in exported panel'
+          }
+          & .\lib\python.cmd доставка/codex/setup.py --help
+
+      - name: Reuse the cached runtime with the download proxy blocked on Unix
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          HTTPS_PROXY: http://127.0.0.1:1
+          NO_PROXY: ''
+        run: |
+          unset https_proxy no_proxy
+          sh lib/python.cmd -c "$CHECK_RUNTIME"
+          sh lib/python.cmd доставка/codex/state.py . --brief |
+            sh lib/python.cmd -c 'import json, sys; assert json.load(sys.stdin)["project"]'
+          html="$RUNNER_TEMP/Снимок Плексуса.html"
+          sh lib/python.cmd доставка/codex/panel.py . --export "$html"
+          grep -Fq 'window.PLEXUS=' "$html"
+          sh lib/python.cmd доставка/codex/setup.py --help
